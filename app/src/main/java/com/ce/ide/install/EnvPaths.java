@@ -15,7 +15,7 @@ public final class EnvPaths {
     public static final String MARKER = ".installed";
     public static final String BASH_REL = "bin/bash";
     /** User data (token/settings/chats); the regenerable prefix must never collide. */
-    public static final String USER_DATA_DIR = ".gemini";
+    public static final String USER_DATA_DIR = ".codex";
 
     public static final String ASSET_BOOTSTRAP = "env/bootstrap/bootstrap.tar.gz";
     public static final String ASSET_BOOTSTRAP_PLAIN = "env/bootstrap/bootstrap.tar";

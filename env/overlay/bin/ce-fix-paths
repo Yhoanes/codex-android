@@ -3,9 +3,11 @@
 SELF_DIR="${0%/*}"
 PREFIX="${PREFIX:-$(cd "$SELF_DIR/.." 2>/dev/null && pwd || echo /data/data/com.ce.ide/files/usr)}"
 export PREFIX
-if [ "${AGY_DISABLE_RUST_BOX:-0}" != "1" ] && [ -x "$PREFIX/bin/agy-box" ]; then
-    if "$PREFIX/bin/agy-box" --probe >/dev/null 2>&1; then
-        exec "$PREFIX/bin/agy-box" fix-paths "$@"
-    fi
+if [ "${AGY_DISABLE_RUST_BOX:-0}" != "1" ]; then
+    for _bx in "$PREFIX/bin/ce-box" "$PREFIX/bin/agy-box"; do
+        if [ -x "$_bx" ] && "$_bx" --probe >/dev/null 2>&1; then
+            exec "$_bx" fix-paths "$@"
+        fi
+    done
 fi
 exec "$PREFIX/bin/bash" "$PREFIX/libexec/agy-fix-paths.sh" "$@"

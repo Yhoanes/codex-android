@@ -4,10 +4,22 @@
 # bundled runtime file + core-archive.sha256) for CoreInstaller / ManifestVerifier.
 
 log "[3/11] generate assets/runtime/manifest.json"
-python3 - "$RT" <<'PY'
+"$PYTHON_BIN" - "$RT" <<'PY'
 import hashlib, json, os, sys, time
 
 rt = os.path.abspath(sys.argv[1])
+
+BINARY_EXTS = (".png", ".webp", ".jpg", ".ico", ".dex", ".jar", ".so", ".elf", ".gz", ".pak", ".ttf", ".otf", ".woff", ".woff2")
+
+def normalize_lf_if_text(p):
+    if p.lower().endswith(BINARY_EXTS):
+        return
+    with open(p, "rb") as f:
+        data = f.read()
+    if b"\x00" in data or b"\r\n" not in data:
+        return
+    with open(p, "wb") as f:
+        f.write(data.replace(b"\r\n", b"\n"))
 
 def sha(p):
     h = hashlib.sha256()
@@ -23,6 +35,7 @@ for dp, _, fns in os.walk(rt):
         rel = os.path.relpath(full, rt).replace(os.sep, "/")
         if rel == "manifest.json":
             continue
+        normalize_lf_if_text(full)
         files[rel] = sha(full)
 
 out = os.path.join(rt, "manifest.json")

@@ -1,5 +1,6 @@
-# 00-env.sh -- core environment of the OpenCode Bionic prefix.
+# 00-env.sh -- core environment of the Codex Bionic prefix.
 export HOME="${HOME:-$(dirname "$PREFIX")}"
+export CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"
 export OPENCODE_CONFIG_DIR="${OPENCODE_CONFIG_DIR:-$HOME/.config/opencode}"
 export ANTIGRAVITY_APP_DATA_DIR="${ANTIGRAVITY_APP_DATA_DIR:-$HOME/.local/share/opencode}"
 export TMPDIR="$PREFIX/tmp"

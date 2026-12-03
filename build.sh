@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# build.sh - Codex for Android (v26.51111.1-r1) Gradle-free APK build orchestrator.
+# build.sh - Codex for Android (v26.51123.1-r1) Gradle-free APK build orchestrator.
 #
 # Flags:
 #   --dev           -> build side-by-side Dev edition (com.ce.dev, Codex Dev, port 45198)
@@ -23,6 +23,9 @@ done
 unset _p
 
 PROJECT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if command -v cygpath >/dev/null 2>&1; then
+    PROJECT="$(cygpath -m "$PROJECT")"
+fi
 export PROJECT
 
 . "$PROJECT/build/lib/log.sh"

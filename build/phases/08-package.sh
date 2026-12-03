@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
 # 08-package.sh - package resources + assets + classes.dex + stored archives.
+# Uses Python zipfile for portable zero-dependency ZIP_STORED injection on both Windows and Linux.
 
 log "[9/11] aapt: package unaligned.apk + classes.dex + stored archives"
 
@@ -37,24 +38,30 @@ aapt package -f \
     -A "$STAGE_ASSETS" \
     -F "$BUILD_DIR/unaligned.apk"
 
-( cd "$DEX_DIR" && zip -q -u "$BUILD_DIR/unaligned.apk" classes*.dex )
-
 if [ "$HAS_BOOTSTRAP" -eq 1 ]; then
     mkdir -p "$(dirname "$STAGE_APK/$BOOTSTRAP_ASSET_REL")"
     mv -f "$BOOTSTRAP_HOLD" "$STAGE_APK/$BOOTSTRAP_ASSET_REL"
-    zip -q -d "$BUILD_DIR/unaligned.apk" "assets/env/bootstrap/bootstrap.tar" >/dev/null 2>&1 || true
-    ( cd "$STAGE_APK" && zip -q -0 -u "$BUILD_DIR/unaligned.apk" "$BOOTSTRAP_ASSET_REL" )
 fi
-
 if [ "$HAS_CORE" -eq 1 ]; then
     mkdir -p "$(dirname "$STAGE_APK/$CORE_ASSET_REL")"
     mv -f "$CORE_HOLD" "$STAGE_APK/$CORE_ASSET_REL"
-    zip -q -d "$BUILD_DIR/unaligned.apk" "assets/core-archive/codex-core.tar" >/dev/null 2>&1 || true
-    ( cd "$STAGE_APK" && zip -q -0 -u "$BUILD_DIR/unaligned.apk" "$CORE_ASSET_REL" )
 fi
-
 if [ "$HAS_PAK" -eq 1 ]; then
     mkdir -p "$(dirname "$STAGE_APK/$PAK_ASSET_REL")"
     mv -f "$PAK_HOLD" "$STAGE_APK/$PAK_ASSET_REL"
-    ( cd "$STAGE_APK" && zip -q -0 -u "$BUILD_DIR/unaligned.apk" "$PAK_ASSET_REL" )
 fi
+
+"$PYTHON_BIN" - "$BUILD_DIR/unaligned.apk" "$DEX_DIR" "$STAGE_APK" "$BOOTSTRAP_ASSET_REL" "$CORE_ASSET_REL" "$PAK_ASSET_REL" <<'PY'
+import glob, os, sys, zipfile
+
+apk_path, dex_dir, stage_apk, bs_rel, core_rel, pak_rel = sys.argv[1:7]
+
+with zipfile.ZipFile(apk_path, "a") as zf:
+    for dex in sorted(glob.glob(os.path.join(dex_dir, "classes*.dex"))):
+        zf.write(dex, os.path.basename(dex), compress_type=zipfile.ZIP_DEFLATED)
+
+    for rel in (bs_rel, core_rel, pak_rel):
+        full = os.path.join(stage_apk, rel.replace("/", os.sep))
+        if os.path.isfile(full):
+            zf.write(full, rel, compress_type=zipfile.ZIP_STORED)
+PY

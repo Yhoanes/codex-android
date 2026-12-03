@@ -91,10 +91,12 @@ def main():
     env["CC_aarch64_linux_android"] = clang24
     env["AR_aarch64_linux_android"] = llvm_ar
     env["CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"] = clang24
-    env["CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS"] = "-C target-feature=-lse"
+    env["CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS"] = (
+        "-C target-feature=-lse -C link-arg=-Wl,-z,max-page-size=16384"
+    )
 
     cargo_exe = shutil.which("cargo", path=env["PATH"]) or "cargo"
-    print(f"[agy-box] Using NDK linker: {clang24}")
+    print(f"[ce-box] Using NDK linker: {clang24}")
     subprocess.check_call(
         [cargo_exe, "build", "--release", "--target", "aarch64-linux-android"],
         cwd=crate_dir,
@@ -106,12 +108,16 @@ def main():
 
     if os.path.isfile(llvm_readobj):
         out = subprocess.check_output([llvm_readobj, "--needed-libs", built_elf], text=True)
-        print("[agy-box] Dynamic dependencies:\n" + out.strip())
+        print("[ce-box] Dynamic dependencies:\n" + out.strip())
 
-    overlay_dst = os.path.normpath(os.path.join(crate_dir, "..", "..", "overlay", "bin", "agy-box"))
-    os.makedirs(os.path.dirname(overlay_dst), exist_ok=True)
-    shutil.copy2(built_elf, overlay_dst)
-    print(f"[agy-box] Installed -> {overlay_dst}")
+    overlay_bin = os.path.normpath(os.path.join(crate_dir, "..", "..", "overlay", "bin"))
+    os.makedirs(overlay_bin, exist_ok=True)
+    ce_dst = os.path.join(overlay_bin, "ce-box")
+    shutil.copy2(built_elf, ce_dst)
+    agy_wrapper = os.path.join(overlay_bin, "agy-box")
+    with open(agy_wrapper, "wb") as wf:
+        wf.write(b"#!/system/bin/sh\nexec \"${0%/*}/ce-box\" \"$@\"\n")
+    print(f"[ce-box] Installed -> {ce_dst} (+ lightweight agy-box shim)")
 
 
 if __name__ == "__main__":

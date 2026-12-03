@@ -104,10 +104,10 @@ pub fn run(args: &[String]) -> i32 {
         .map(|d| d.as_secs())
         .unwrap_or(0);
 
-    let mut title = "OpenCode".to_string();
+    let mut title = "Codex".to_string();
     let mut subtitle = String::new();
     let mut message = String::new();
-    let mut tag = format!("oc_{now_sec}");
+    let mut tag = format!("ce_{now_sec}");
 
     let mut i = 0usize;
     while i < rest.len() {
@@ -147,7 +147,7 @@ pub fn run(args: &[String]) -> i32 {
         "post" => {
             if message.is_empty() && !title.is_empty() {
                 message = title;
-                title = "OpenCode".to_string();
+                title = "Codex".to_string();
             }
             let body_text = if subtitle.is_empty() {
                 message.clone()

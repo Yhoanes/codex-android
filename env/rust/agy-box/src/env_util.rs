@@ -52,7 +52,7 @@ pub fn resolve_prefix() -> PathBuf {
             return hp.join("usr");
         }
     }
-    PathBuf::from("/data/data/com.cc.ide/files/usr")
+    PathBuf::from("/data/data/com.ce.ide/files/usr")
 }
 
 pub fn resolve_files_dir(prefix: &Path) -> PathBuf {
@@ -64,7 +64,7 @@ pub fn resolve_files_dir(prefix: &Path) -> PathBuf {
             return PathBuf::from(home);
         }
     }
-    PathBuf::from("/data/data/com.cc.ide/files")
+    PathBuf::from("/data/data/com.ce.ide/files")
 }
 
 pub fn detect_app_pkg(files_dir: &Path) -> String {
@@ -74,7 +74,7 @@ pub fn detect_app_pkg(files_dir: &Path) -> String {
             return s.into_owned();
         }
     }
-    "com.cc.ide".to_string()
+    "com.ce.ide".to_string()
 }
 
 pub fn find_rish(files_dir: &Path) -> Option<PathBuf> {
@@ -326,6 +326,17 @@ const SKIP_BRIDGE_NAMES: &[&str] = &[
     "webm_encoder",
     "webm_encoder.elf",
     "agy-node",
+    "cc-node",
+    "oc-node",
+    "codex",
+    "codex.elf",
+    "codex-code-mode-host",
+    "codex-host",
+    "node",
+    "node.elf",
+    "bwrap",
+    "ce-box",
+    "agy-box",
     "npm",
     "npx",
     "analyzeHeadless",
@@ -372,7 +383,12 @@ pub fn sync_runtime_bridges(prefix: &Path) {
         Err(_) => return,
     };
 
-    let agy_box_bin = prefix_bin.join("agy-box");
+    let ce_box_bin = prefix_bin.join("ce-box");
+    let agy_box_bin = if is_executable(&ce_box_bin) {
+        ce_box_bin
+    } else {
+        prefix_bin.join("agy-box")
+    };
     let _has_agy_box = is_executable(&agy_box_bin);
     let prefix_str = prefix.to_string_lossy();
     let rbin_str = rbin.to_string_lossy();
@@ -403,10 +419,11 @@ pub fn sync_runtime_bridges(prefix: &Path) {
 
         let script = format!(
             "#!/system/bin/sh\n\
-             # OpenCode bridge -> bionic $PREFIX/bin/{name}\n\
+             # Codex bridge -> bionic $PREFIX/bin/{name}\n\
              PREFIX='{prefix_str}'\n\
              export PREFIX\n\
              export HOME=\"$(dirname \"$PREFIX\")\"\n\
+             export CODEX_HOME=\"$HOME/.codex\"\n\
              export OPENCODE_CONFIG_DIR=\"$HOME/.config/opencode\"\n\
              export ANTIGRAVITY_APP_DATA_DIR=\"$HOME/.local/share/opencode\"\n\
              export TMPDIR=\"$PREFIX/tmp\"\n\

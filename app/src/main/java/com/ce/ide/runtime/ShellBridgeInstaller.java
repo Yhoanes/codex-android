@@ -38,7 +38,7 @@ public final class ShellBridgeInstaller {
     };
 
     private static final String BRIDGE_MARKER = ".ce-bridges";
-    private static final int BRIDGE_FORMAT = 16;
+    private static final int BRIDGE_FORMAT = 17;
 
     private ShellBridgeInstaller() {
     }

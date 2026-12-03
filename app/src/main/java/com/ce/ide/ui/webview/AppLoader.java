@@ -7,9 +7,11 @@ import android.webkit.CookieManager;
 import android.webkit.WebView;
 
 import com.ce.ide.bridge.AndroidBridge;
+import com.ce.ide.core.CoreEnvironment;
 import com.ce.ide.runtime.RuntimePaths;
 import com.ce.ide.theme.ThemeManager;
 
+import android.net.Uri;
 import java.io.File;
 
 /**
@@ -55,7 +57,9 @@ public final class AppLoader {
             resolvedTheme = "dark";
         }
 
+        String uiLocale = CoreEnvironment.resolveSystemLocaleTag();
         LocalAssetServer.setHostThemeHint(resolvedTheme);
+        LocalAssetServer.setHostLocaleHint(uiLocale);
         bridge.setCoreOriginActive(true);
         try {
             File defaultWs = new RuntimePaths(context).getDefaultWorkspaceDir();
@@ -65,6 +69,6 @@ public final class AppLoader {
         } catch (Exception e) {
             Log.w(TAG, "default workspace mkdirs warning: " + e.getMessage());
         }
-        webView.loadUrl("http://127.0.0.1:" + port + "/?theme=" + resolvedTheme);
+        webView.loadUrl("http://127.0.0.1:" + port + "/?theme=" + resolvedTheme + "&lang=" + Uri.encode(uiLocale));
     }
 }

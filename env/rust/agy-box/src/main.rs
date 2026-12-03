@@ -13,15 +13,15 @@ use std::process;
 
 fn print_box_usage() {
     println!(
-        "cc-box / agy-box 0.3.0 -- Native Rust multicall toolkit for Claude Code Android\n\n\
+        "ce-box 0.3.2 -- Native Rust multicall toolkit for Codex Android\n\n\
          Applets:\n  \
-           cc-box pkg <args...>         Fast parallel package manager (apt/pkg)\n  \
-           cc-box daemon <args...>      Zero-Python background micro-daemon\n  \
-           cc-box fix-paths [paths...]  Parallel SIMD Termux prefix rewriter\n  \
-           cc-box notify <args...>      Android system notification bridge\n  \
-           cc-box sync-bridges          Materialize runtime/bin tool shims\n  \
-           cc-box shim <tool> [args...] Direct execve bionic environment shim\n  \
-           cc-box --probe               Exit 0 immediately (capability probe)"
+           ce-box pkg <args...>         Fast parallel package manager (apt/pkg)\n  \
+           ce-box daemon <args...>      Zero-Python background micro-daemon\n  \
+           ce-box fix-paths [paths...]  Parallel SIMD Termux prefix rewriter\n  \
+           ce-box notify <args...>      Android system notification bridge\n  \
+           ce-box sync-bridges          Materialize runtime/bin tool shims\n  \
+           ce-box shim <tool> [args...] Direct execve bionic environment shim\n  \
+           ce-box --probe               Exit 0 immediately (capability probe)"
     );
 }
 
@@ -32,9 +32,9 @@ fn dispatch_applet(applet: &str, args: &[String]) -> i32 {
     }
     match applet {
         "pkg" | "apt" | "apt-get" | "apt-cache" => pkg::run(args),
-        "daemon" | "cc-daemon" | "agy-daemon" => daemon::run(args),
-        "fix-paths" | "cc-fix-paths" | "agy-fix-paths" => fix_paths::run(args),
-        "notify" | "cc-notify" | "agy-notify" => notify::run(args),
+        "daemon" | "ce-daemon" | "cc-daemon" | "agy-daemon" | "oc-daemon" => daemon::run(args),
+        "fix-paths" | "ce-fix-paths" | "cc-fix-paths" | "agy-fix-paths" | "oc-fix-paths" => fix_paths::run(args),
+        "notify" | "ce-notify" | "cc-notify" | "agy-notify" | "oc-notify" => notify::run(args),
         "sync-bridges" => {
             let prefix = env_util::resolve_prefix();
             env_util::sync_runtime_bridges(&prefix);
@@ -53,14 +53,14 @@ fn dispatch_applet(applet: &str, args: &[String]) -> i32 {
 
 fn main() {
     let raw_args: Vec<String> = env::args().collect();
-    let argv0 = raw_args.first().map(|s| s.as_str()).unwrap_or("agy-box");
+    let argv0 = raw_args.first().map(|s| s.as_str()).unwrap_or("ce-box");
     let invoked_name = Path::new(argv0)
         .file_name()
         .and_then(|s| s.to_str())
-        .unwrap_or("agy-box");
+        .unwrap_or("ce-box");
     let stem = invoked_name.strip_suffix(".exe").unwrap_or(invoked_name);
 
-    let code = if stem == "agy-box" || stem == "cc-box" {
+    let code = if matches!(stem, "ce-box" | "agy-box" | "cc-box" | "oc-box" | "qw-box" | "zc-box") {
         match raw_args.get(1).map(|s| s.as_str()) {
             None | Some("-h") | Some("--help") | Some("help") => {
                 print_box_usage();
@@ -68,7 +68,7 @@ fn main() {
             }
             Some("--probe") => 0,
             Some("-V") | Some("--version") | Some("version") => {
-                println!("cc-box 0.3.0 (rust)");
+                println!("ce-box 0.3.2 (rust)");
                 0
             }
             Some(sub) => dispatch_applet(sub, &raw_args[2..]),

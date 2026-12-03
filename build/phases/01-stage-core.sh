@@ -27,14 +27,14 @@ unset _large_src _parts _exp_sha _act_sha
 [ -f "$CORE_ARCHIVE_SRC" ] || die "core archive missing: $CORE_ARCHIVE_SRC"
 [ -f "$WEBVIEW_PAK_SRC" ] || die "webview-bundle.pak missing: $WEBVIEW_PAK_SRC"
 
-file -b "$CORE_ARCHIVE_SRC" | grep -q '^gzip compressed' \
-    || die "core archive is not gzip compressed: $CORE_ARCHIVE_SRC"
+gzip -t "$CORE_ARCHIVE_SRC" \
+    || die "core archive is not valid gzip: $CORE_ARCHIVE_SRC"
 
 mkdir -p "$(dirname "$STAGED_CORE_ARCHIVE")" "$RT"
 
 if [ "$DEV_MODE" -eq 1 ] && [ "${#PKG}" -eq "${#PKG_DEV}" ]; then
     log "  --dev: rewriting 10-byte prefix $PKG -> $PKG_DEV inside staged codex-core.tar.gz"
-    python3 - "$CORE_ARCHIVE_SRC" "$STAGED_CORE_ARCHIVE" "$PKG" "$PKG_DEV" <<'PY'
+    "$PYTHON_BIN" - "$CORE_ARCHIVE_SRC" "$STAGED_CORE_ARCHIVE" "$PKG" "$PKG_DEV" <<'PY'
 import gzip, io, os, sys, tarfile, tempfile
 
 src_tgz, dst_tgz, src_pkg, dst_pkg = sys.argv[1], sys.argv[2], sys.argv[3].encode(), sys.argv[4].encode()

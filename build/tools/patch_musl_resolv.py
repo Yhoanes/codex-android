@@ -110,6 +110,8 @@ def patch_elf(path: str) -> None:
                 page = (pc & ~0xFFF) + (imm << 12)
                 if page == target_page:
                     rd = insn & 0x1F
+                    if rd == 31:
+                        continue
                     for k in range(1, 5):
                         if pos + 4 * k >= end:
                             break
@@ -120,6 +122,13 @@ def patch_elf(path: str) -> None:
                             if rn == rd and imm12 == target_lo:
                                 xrefs.append((pos, pos + 4 * k, pc, rd, i2 & 0x1F))
                                 break
+                            if (i2 & 0x1F) == rd:
+                                break
+                        elif (i2 & 0x1F) == rd and (
+                            (i2 & 0x1F000000) in (0x10000000, 0x11000000, 0x12000000)
+                            or (i2 & 0x0E000000) == 0x0A000000
+                        ):
+                            break
 
     if len(xrefs) != 1:
         raise RuntimeError(f"{path}: expected 1 ADRP+ADD xref to /etc/resolv.conf, found {len(xrefs)}: {xrefs}")

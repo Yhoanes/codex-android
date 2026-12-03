@@ -2,7 +2,7 @@
 
 /**
  * Codex for Android — Pure Node.js `vscode` API Shim
- * Tailored specifically to the official OpenAI Codex VS Code Extension (`openai.chatgpt` v26.51111.x)
+ * Tailored specifically to the official OpenAI Codex VS Code Extension (`openai.chatgpt` v26.51123.x)
  * running standalone on native Android ARM64 without Electron or code-server.
  */
 
@@ -1350,10 +1350,14 @@ function createVSCodeShim(hostOpts) {
     try { fs.writeFileSync(machineIdPath, machineId, { mode: 0o600 }); } catch (_) {}
   }
 
+  let activeUiLocale = String(process.env.CE_UI_LOCALE || "en").trim() || "en";
+
   const env = {
     appName: "Visual Studio Code",
     appRoot: extensionPath,
-    language: process.env.CE_UI_LOCALE || "es",
+    get language() {
+      return activeUiLocale;
+    },
     clipboard: {
       readText: async () => clipboardText,
       writeText: async (v) => { clipboardText = String(v || ""); },
@@ -1552,6 +1556,13 @@ function createVSCodeShim(hostOpts) {
     getPanels: () => panels,
     getWorkspaceDirectory: () => currentWorkspaceDir,
     setWorkspaceDirectory,
+    getUiLocale: () => activeUiLocale,
+    setUiLocale: (loc) => {
+      const clean = String(loc || "").trim();
+      if (clean && /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(clean)) {
+        activeUiLocale = clean;
+      }
+    },
     getGlobalState: () => globalState,
     dispatchUri: async (uriStr) => {
       const parsed = Uri.parse(uriStr);

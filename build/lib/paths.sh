@@ -1,11 +1,29 @@
 #!/usr/bin/env bash
 #
 # paths.sh - loads config/*.env and resolves all project, toolchain, and staging paths.
+# Supports native Linux/Android hosts as well as Windows Git Bash + Android SDK/JDK.
+
+native_path() {
+    if command -v cygpath >/dev/null 2>&1; then
+        cygpath -m "$1"
+    else
+        printf '%s' "$1"
+    fi
+}
+
+posix_path() {
+    if command -v cygpath >/dev/null 2>&1; then
+        cygpath -u "$1"
+    else
+        printf '%s' "$1"
+    fi
+}
 
 load_app_env() {
     local file="$1" line key value
     [ -f "$file" ] || { printf '\n[FATAL] env file not found: %s\n' "$file" >&2; exit 1; }
     while IFS= read -r line || [ -n "$line" ]; do
+        line="${line%$'\r'}"
         case "$line" in
             ''|\#*) continue ;;
             *=*) ;;
@@ -26,12 +44,74 @@ load_app_env() {
 resolve_proj_path() {
     local val="$1"
     case "$val" in
-        /*) printf '%s' "$val" ;;
+        /*|[A-Za-z]:/*) printf '%s' "$val" ;;
         *)  printf '%s/%s' "$PROJECT" "$val" ;;
     esac
 }
 
+detect_host_toolchains() {
+    local sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+    if [ -z "$sdk_root" ] && [ -n "${LOCALAPPDATA:-}" ] && [ -d "$(native_path "$LOCALAPPDATA")/Android/Sdk" ]; then
+        sdk_root="$(native_path "$LOCALAPPDATA")/Android/Sdk"
+    fi
+    if [ -n "$sdk_root" ]; then
+        sdk_root="$(native_path "$sdk_root")"
+        export ANDROID_SDK_ROOT="$sdk_root"
+        local bt_dir=""
+        if [ -d "$sdk_root/build-tools" ]; then
+            bt_dir="$(ls -1d "$sdk_root/build-tools"/* 2>/dev/null | sort -V | tail -n 1 || true)"
+        fi
+        if [ -n "$bt_dir" ] && [ -d "$bt_dir" ]; then
+            export ANDROID_BUILD_TOOLS="$bt_dir"
+            export PATH="$(posix_path "$bt_dir"):$PATH"
+            if [ -f "$bt_dir/lib/apksigner.jar" ]; then
+                export APKSIGNER_JAR="$bt_dir/lib/apksigner.jar"
+            fi
+        fi
+    fi
+
+    if ! command -v javac >/dev/null 2>&1; then
+        local jdk_bin=""
+        for cand in \
+            "/c/Program Files/Microsoft"/jdk-*/bin \
+            "/c/Program Files/Eclipse Adoptium"/jdk-*/bin \
+            "/c/Program Files/Java"/jdk-*/bin; do
+            if [ -x "$cand/javac" ] || [ -x "$cand/javac.exe" ]; then
+                jdk_bin="$cand"
+                break
+            fi
+        done
+        if [ -n "$jdk_bin" ]; then
+            export PATH="$(posix_path "$jdk_bin"):$PATH"
+        fi
+    fi
+
+    if [ -z "${PYTHON_BIN:-}" ]; then
+        for py in python3.14 python3 python; do
+            if command -v "$py" >/dev/null 2>&1 && "$py" -c "import sys; assert sys.version_info >= (3, 10)" >/dev/null 2>&1; then
+                PYTHON_BIN="$py"
+                break
+            fi
+        done
+    fi
+    export PYTHON_BIN="${PYTHON_BIN:-python3}"
+}
+
+run_apksigner() {
+    if [ -n "${APKSIGNER_JAR:-}" ] && [ -f "$APKSIGNER_JAR" ]; then
+        java -jar "$APKSIGNER_JAR" "$@"
+    elif command -v apksigner >/dev/null 2>&1; then
+        apksigner "$@"
+    elif command -v apksigner.bat >/dev/null 2>&1; then
+        apksigner.bat "$@"
+    else
+        die "apksigner not found (install Android SDK build-tools)"
+    fi
+}
+
 setup_paths() {
+    detect_host_toolchains
+
     local cfg="$PROJECT/config"
     [ -d "$cfg" ] || { printf '\n[FATAL] config dir not found: %s\n' "$cfg" >&2; exit 1; }
 
@@ -68,7 +148,7 @@ setup_paths() {
 
     ANDROID_JAR="${ANDROID_JAR:-$TOOLS_DIR/android.jar}"
     R8_JAR="${R8_JAR:-$TOOLS_DIR/r8.jar}"
-    KEYSTORE="${KEYSTORE:-${HOME:-.}/.android/debug.keystore}"
+    KEYSTORE="$(native_path "${KEYSTORE:-${HOME:-.}/.android/debug.keystore}")"
 
     BUILD_LIB_DIR="$BUILD_DIR/lib"
     PHASES_DIR="$BUILD_DIR/phases"

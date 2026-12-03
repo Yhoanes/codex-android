@@ -118,7 +118,7 @@ public final class WebViewHost {
         } catch (Throwable ignored) {
         }
         try {
-            webView.removeJavascriptInterface("Android");
+            webView.removeJavascriptInterface(bridge.getRawInterfaceName());
         } catch (Throwable ignored) {
         }
         try {

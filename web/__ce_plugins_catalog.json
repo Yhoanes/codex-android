@@ -9,12 +9,33 @@
       "icon": "binary",
       "shortEs": "Ingeniería inversa ARM64 (ELF, APK/DEX, IL2CPP, Firmware) y Ghidra 12.1.4",
       "shortEn": "ARM64 binary & firmware reverse engineering (ELF, APK, IL2CPP) & Ghidra 12.1.4",
+      "shortAr": "الهندسة العكسية ARM64 (ELF وAPK/DEX وIL2CPP والبرمجيات الثابتة) مع Ghidra 12.1.4",
       "descriptionEs": "335 herramientas MCP nativas en Rust ARM64 para ingeniería inversa de binarios, consolas y firmware (ELF, PE, APK/DEX, .NET/NativeAOT, WASM, ESP32/UF2, Godot .pck, Unity IL2CPP) y Ghidra 12.1.4.",
       "description": "335 native ARM64 Rust MCP tools for binary & firmware reverse engineering (ELF, PE, APK/DEX, .NET/NativeAOT, WASM, ESP32/UF2, Godot .pck, Unity IL2CPP) & Ghidra 12.1.4.",
+      "descriptionAr": "335 أداة MCP أصلية بلغة Rust لمعمارية ARM64 للهندسة العكسية للملفات الثنائية وتطبيقات أندرويد والألعاب والبرمجيات الثابتة مع دعم Ghidra 12.1.4 محليًا.",
       "archiveUrl": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/craft-anything/craft-anything.zip",
       "mcp": {
         "command": "/system/bin/sh",
         "args": ["$HOME/.codex/plugins-hub/craft-anything/mcp/bin/start-mcp.sh"]
+      }
+    },
+    {
+      "id": "agy-office-studio",
+      "name": "agy-office-studio",
+      "title": "AGY Office Studio (DOCX/XLSX/PPTX/PDF)",
+      "version": "1.0.0",
+      "sha256": "3e10823d609daebfa9f9be29cc4eb2ac3e5a53b9c5b8105c708cc4c257c9fa41",
+      "icon": "doc",
+      "shortEs": "Suite Office nativa en Rust ARM64 (Word, Excel con fórmulas, PowerPoint, PDF y APA 7)",
+      "shortEn": "Native ARM64 Rust Office suite (Word, Excel formulas, PowerPoint, PDF & APA 7)",
+      "shortAr": "حزمة أوفيس أصلية بلغة Rust لمعمارية ARM64 (Word وExcel وPowerPoint وPDF ومعايير APA 7)",
+      "descriptionEs": "12 herramientas MCP nativas en Rust ARM64 Bionic (cero Python, cero LibreOffice) para crear, leer, editar y auditar Word (.docx), Excel (.xlsx con fórmulas reales), PowerPoint (.pptx) y PDF nativo con perfiles APA 7, IEEE, Vancouver y Corporativo.",
+      "description": "12 zero-dependency native ARM64 Rust MCP tools to create, read, edit, and audit Word (.docx), Excel (.xlsx with live formulas), PowerPoint (.pptx), and native PDF with APA 7, IEEE, Vancouver & Corporate templates.",
+      "descriptionAr": "12 أداة MCP أصلية بلغة Rust على ARM64 دون الحاجة إلى Python أو LibreOffice لإنشاء وتحرير وتدقيق ملفات Word (.docx) وExcel (.xlsx بالمعادلات) وPowerPoint (.pptx) وPDF مع قوالب APA 7 وIEEE والشركات.",
+      "archiveUrl": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/agy-office-studio/agy-office-studio.zip",
+      "mcp": {
+        "command": "/system/bin/sh",
+        "args": ["$HOME/.codex/plugins-hub/agy-office-studio/mcp/bin/start-mcp.sh"]
       }
     },
     {
@@ -26,12 +47,33 @@
       "icon": "terminal",
       "shortEs": "Permisos shell uid=2000 persistentes vía ADB local 5555 y Shizuku rish",
       "shortEn": "Persistent uid=2000 shell permissions via local wireless ADB & Shizuku",
+      "shortAr": "صلاحيات طرفية uid=2000 دائمة عبر ADB اللاسلكي المحلي وShizuku",
       "descriptionEs": "Puente nativo en Rust ARM64 con permisos uid=2000(shell) persistentes: vinculación ADB inalámbrica de 6 dígitos en 127.0.0.1:5555 sin Wi-Fi y wrapper rish anti-bloqueo.",
       "description": "Persistent uid=2000(shell) native Rust ADB & Shizuku bridge with 6-digit wireless pairing and offline 127.0.0.1:5555 mode.",
+      "descriptionAr": "جسر أصلي بلغة Rust لمعمارية ARM64 يمنح صلاحيات uid=2000(shell) دائمة عبر الإقران اللاسلكي المكوّن من 6 أرقام ووضع 127.0.0.1:5555 دون كمبيوتر.",
       "archiveUrl": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/agy-adb-bridge/agy-adb-bridge.zip",
       "mcp": {
         "command": "/system/bin/sh",
         "args": ["$HOME/.codex/plugins-hub/agy-adb-bridge/mcp/bin/start-mcp.sh"]
+      }
+    },
+    {
+      "id": "agy-device-hub",
+      "name": "agy-device-hub",
+      "title": "AGY Device Hub (Rescue Bridge)",
+      "version": "1.0.0",
+      "sha256": "ecd410b0710e9675f2daf79c27e06e4ffab78291e264bf3accecde8b5a89b95b",
+      "icon": "hub",
+      "shortEs": "Diagnóstico y control remoto de PCs (SSH/LAN/Tailscale) y móviles Android (ADB/OTG)",
+      "shortEn": "Diagnose & control PCs (SSH/LAN/Tailscale) and Android phones (Wireless ADB/USB OTG)",
+      "shortAr": "تشخيص والتحكم في أجهزة الكمبيوتر (SSH/LAN/Tailscale) وهواتف أندرويد (ADB/OTG)",
+      "descriptionEs": "14 herramientas MCP nativas en Rust ARM64 para descubrir, diagnosticar y reparar PCs (Windows, macOS, Linux por LAN, Tailscale o USB Tethering) y otros dispositivos Android por Wi-Fi o cable USB OTG.",
+      "description": "14 native ARM64 Rust MCP tools to discover, diagnose, and manage PCs (Windows, macOS, Linux over LAN, Tailscale, or USB Tethering) and secondary Android devices via Wireless ADB or USB OTG.",
+      "descriptionAr": "14 أداة MCP أصلية بلغة Rust لمعمارية ARM64 لاكتشاف وتشخيص وإدارة أجهزة الكمبيوتر (Windows وmacOS وLinux عبر الشبكة أو Tailscale أو USB) وهواتف أندرويد الأخرى عبر ADB اللاسلكي أو كابل OTG.",
+      "archiveUrl": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/agy-device-hub/agy-device-hub.zip",
+      "mcp": {
+        "command": "/system/bin/sh",
+        "args": ["$HOME/.codex/plugins-hub/agy-device-hub/mcp/bin/start-mcp.sh"]
       }
     },
     {
@@ -43,8 +85,10 @@
       "icon": "github",
       "shortEs": "91 herramientas locales para repositorios, PRs, Actions CI/CD e Issues",
       "shortEn": "91 local ARM64 tools for repos, PRs, Actions CI/CD logs, and Issues",
+      "shortAr": "91 أداة ARM64 محلية لإدارة المستودعات وطلبات السحب وسجلات Actions والمشكلات",
       "descriptionEs": "91 herramientas MCP nativas ARM64 de GitHub (repositorios, PRs, revisión de código, issues, logs de Actions CI/CD y seguridad) + puente OAuth para Git/GH sin Docker.",
       "description": "91 native ARM64 GitHub MCP tools (repos, PRs, code review, issues, Actions CI/CD logs & security) + Bionic Git/GH OAuth bridge.",
+      "descriptionAr": "91 أداة MCP أصلية لـ GitHub على ARM64 لإدارة المستودعات ومراجعة الشيفرة وطلبات السحب وسجلات CI/CD والتنبيهات الأمنية مع تسجيل دخول OAuth بدون Docker.",
       "archiveUrl": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/github/github.zip",
       "mcp": {
         "command": "/system/bin/sh",
@@ -60,8 +104,10 @@
       "icon": "gamepad",
       "shortEs": "Motor Godot 4 Vulkan 120 FPS, GDExtension C++/Rust y compilador APK local",
       "shortEn": "Godot 4 Vulkan 120 FPS engine, C++/Rust GDExtension & offline APK builder",
+      "shortAr": "محرك Godot 4 Vulkan بسرعة 120 إطارًا مع GDExtension وبناء APK محليًا",
       "descriptionEs": "16 herramientas MCP nativas en Rust ARM64 + GDExtension (C++/Rust) + compilador local de APK sin nube para Godot 4 Vulkan (120–144 FPS), shaders MultiMesh y profiler en vivo.",
       "description": "16 native ARM64 Rust MCP tools + C++/Rust GDExtension + offline local APK builder for Godot 4 Vulkan (120-144 FPS) & live profiler.",
+      "descriptionAr": "16 أداة MCP أصلية بلغة Rust لمعمارية ARM64 مع مترجم GDExtension (C++/Rust) وأداة بناء وتوقيع APK محليًا دون سحابة لمحرك Godot 4 Vulkan.",
       "archiveUrl": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/game-studio/game-studio.zip",
       "mcp": {
         "command": "/system/bin/sh",
@@ -77,8 +123,10 @@
       "icon": "cube",
       "shortEs": "Proyectos Unity 6.3 LTS URP 2D/3D, auditoría YAML, Unity CLI y GameCI",
       "shortEn": "Unity 6.3 LTS URP 2D/3D projects, YAML audit, Unity CLI & GameCI builds",
+      "shortAr": "مشاريع Unity 6.3 LTS URP ثنائية وثلاثية الأبعاد وتدقيق YAML وبناء GameCI",
       "descriptionEs": "13 herramientas MCP nativas en Rust ARM64 + Unity CLI v1.0.0 oficial porteado: crea juegos Unity 6.3 LTS URP 2D/3D a 120 FPS, auditoría YAML/GUID, GameCI y depuración rish.",
       "description": "13 native ARM64 Rust MCP tools + ported official Unity CLI v1.0.0 for Unity 6.3 LTS URP 2D/3D 120 FPS mobile games, YAML audit & GameCI.",
+      "descriptionAr": "13 أداة MCP أصلية بلغة Rust مع أداة Unity CLI v1.0.0 لبناء مشاريع ألعاب Unity 6.3 LTS URP ثنائية وثلاثية الأبعاد وتدقيق ملفات YAML/GUID.",
       "archiveUrl": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/unity-android/unity-android.zip",
       "mcp": {
         "command": "/system/bin/sh",
@@ -94,8 +142,10 @@
       "icon": "video",
       "shortEs": "Edición 2D 60 FPS GPU MediaCodec + animación 3D Blender 5.0 Headless",
       "shortEn": "2D 60 FPS GPU MediaCodec editing + Blender 5.0 Headless 3D animation",
+      "shortAr": "مونتاج فيديو ثنائي الأبعاد بتسريع GPU وتحريك ثلاثي الأبعاد عبر Blender 5.0",
       "descriptionEs": "Estudio universal nativo Android ARM64 de edición 2D y animación 3D con Blender 5.0 Headless (Cycles + OpenImageDenoise), GPU h264_mediacodec, voces/SFX y puente CapCut.",
       "description": "Universal native ARM64 2D video studio & Blender 5.0 Headless 3D cinema engine (Cycles + OpenImageDenoise), GPU h264_mediacodec & CapCut bridge.",
+      "descriptionAr": "استوديو إنتاج فيديو ثنائي وثلاثي الأبعاد أصلي لمعمارية ARM64 مع محرك Blender 5.0 Headless (Cycles + OpenImageDenoise) وترميز GPU السريع وتصدير CapCut.",
       "archiveUrl": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/agy-video-studio/agy-video-studio.zip",
       "mcp": {
         "command": "/system/bin/sh",
@@ -111,8 +161,10 @@
       "icon": "sparkles",
       "shortEs": "Vídeos programáticos en React/TypeScript con Remotion 4.0 y GPU MediaCodec",
       "shortEn": "Programmatic React/TypeScript videos with Remotion 4.0 & GPU MediaCodec",
+      "shortAr": "إنشاء مقاطع فيديو برمجية بـ React/TypeScript عبر Remotion 4.0 وتسريع GPU",
       "descriptionEs": "Estudio nativo ARM64 de Remotion 4.0 para crear trailers Keynote, lanzamientos SaaS, Reels 9:16 y motion graphics deterministas en React/TypeScript con render GPU.",
       "description": "Native ARM64 Remotion 4.0 Studio for programmatic React/TypeScript videos, SaaS trailers, 9:16 kinetic captions & GPU h264_mediacodec rendering.",
+      "descriptionAr": "استوديو Remotion 4.0 الأصلي على ARM64 لتصميم مقاطع الفيديو والعروض الحركية بـ React/TypeScript وتصييرها محليًا بتسريع العتاد GPU.",
       "archiveUrl": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/agy-remotion/agy-remotion.zip",
       "mcp": {
         "command": "/system/bin/sh",
@@ -128,8 +180,10 @@
       "icon": "scissors",
       "shortEs": "Clipping en caliente (Kick/Twitch/YouTube) y VODs a Shorts 9:16 con IA",
       "shortEn": "Hot live stream & VOD AI clipper (9:16 face-tracking & karaoke captions)",
+      "shortAr": "تقطيع ذكي للبث المباشر والفيديوهات إلى مقاطع 9:16 مع تتبع الوجه والترجمة",
       "descriptionEs": "Convierte directos en vivo (Kick, Twitch, YouTube) y podcasts largos en Shorts/TikToks 9:16 con seguimiento facial, subtítulos karaoke libass, sherpa-onnx offline y GPU.",
       "description": "Turn live streams and VODs into 9:16 Shorts/TikToks with active-speaker face tracking, bouncy karaoke captions, offline sherpa-onnx ASR & GPU encoding.",
+      "descriptionAr": "تحويل البث المباشر والمقاطع الطويلة إلى مقاطع قصيرة 9:16 مع تتبع المتحدث النشط وترجمة كاريوكي وتفريغ صوتي محلي بدون إنترنت.",
       "archiveUrl": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/peakcut/peakcut.zip",
       "mcp": {
         "command": "/system/bin/sh",
@@ -145,8 +199,10 @@
       "icon": "terminal",
       "shortEs": "Generador de CLIs agent-native y catálogo CLI-Hub con 103+ herramientas",
       "shortEn": "Agent-native CLI builder & CLI-Hub catalog with 103+ pre-built tools",
+      "shortAr": "منشئ أدوات سطر الأوامر للوكلاء ومكتبة CLI-Hub بأكثر من 103 أدوات جاهزة",
       "descriptionEs": "Construye y valida CLIs stateful en Python Click para agentes desde cualquier repositorio (metodología HARNESS.md) e instala 103+ CLIs precompilados desde CLI-Hub.",
       "description": "Build, refine, and validate stateful agent-native CLIs from any codebase and browse/install 103+ pre-built tools from CLI-Hub on Android ARM64.",
+      "descriptionAr": "بناء والتحقق من أدوات سطر أوامر مخصّصة للوكلاء من أي مستودع برمجي وتثبيت أكثر من 103 أدوات جاهزة من كتالوج CLI-Hub على أندرويد ARM64.",
       "archiveUrl": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/cli-anything/cli-anything.zip",
       "mcp": {
         "command": "/system/bin/sh",
@@ -162,8 +218,10 @@
       "icon": "shield",
       "shortEs": "Auditoría de seguridad autorizada Dual-Graph (SQLite + consola local)",
       "shortEn": "Authorized Dual-Graph security auditing (Asset/Exploration Graph + SQLite)",
+      "shortAr": "تدقيق أمني مصرّح به ببنية Dual-Graph مع قاعدة SQLite ولوحة تحكم محلية",
       "descriptionEs": "Auditoría estructurada de seguridad autorizada con arquitectura Dual-Graph en Rust ARM64 + SQLite, trazabilidad CWE/CVSS, exportación de reportes y panel local.",
       "description": "Authorized Dual-Graph security auditing (Asset Graph + Exploration Graph) in native Rust ARM64 + SQLite with CWE/CVSS findings and local dashboard.",
+      "descriptionAr": "تدقيق أمني منظّم ومصرّح به ببنية Dual-Graph بلغة Rust لمعمارية ARM64 مع قاعدة بيانات SQLite وتصنيف CWE/CVSS وتصدير التقارير.",
       "archiveUrl": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/artex-audit/artex-audit.zip",
       "mcp": {
         "command": "/system/bin/sh",
@@ -179,8 +237,10 @@
       "icon": "shield",
       "shortEs": "Detección Sigma/Suricata, triaje forense de host y cobertura MITRE ATT&CK",
       "shortEn": "Sigma/Suricata detection, read-only host triage & MITRE ATT&CK v16 coverage",
+      "shortAr": "دفاع الفريق الأزرق وتحليل سجلات Sigma/Suricata وإطار MITRE ATT&CK v16",
       "descriptionEs": "Ingeniería de detección Blue-Team en Rust ARM64: análisis de logs Sigma y Suricata, triaje forense de solo lectura, indicadores MISP/CSV y guías MITRE ATT&CK v16.",
       "description": "Blue-Team detection engineering in native Rust ARM64: Sigma/Suricata log hunting, read-only host triage, MISP/CSV IOCs & MITRE ATT&CK v16 hardening.",
+      "descriptionAr": "هندسة الكشف الدفاعي بلغة Rust على ARM64 لتحليل السجلات بقواعد Sigma وSuricata والفرز الجنائي للقراءة فقط وتغطية MITRE ATT&CK v16.",
       "archiveUrl": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/artex-defense/artex-defense.zip",
       "mcp": {
         "command": "/system/bin/sh",
@@ -196,8 +256,10 @@
       "icon": "globe",
       "shortEs": "Descubrimiento no destructivo de rutas SPA, APIs, RBAC y diffs OpenAPI",
       "shortEn": "Non-destructive SPA route, RBAC permission, API & OpenAPI diff discovery",
+      "shortAr": "استكشاف غير مدمّر لمسارات SPA وواجهات API وصلاحيات RBAC ومقارنة OpenAPI",
       "descriptionEs": "Reconocimiento no destructivo de superficie API, mapas de rutas SPA, árboles de permisos RBAC, cabeceras de seguridad y comparación OpenAPI sincronizado con ARTEX.",
       "description": "Non-destructive static & runtime API endpoint, SPA route-map, RBAC permission-tree, security header & OpenAPI diff discovery in Rust ARM64.",
+      "descriptionAr": "اكتشاف غير مدمّر لنقاط نهاية API وخرائط مسارات SPA وأشجار صلاحيات RBAC وترويسات الأمان ومقارنة مواصفات OpenAPI بلغة Rust ARM64.",
       "archiveUrl": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/artex-recon/artex-recon.zip",
       "mcp": {
         "command": "/system/bin/sh",
@@ -213,8 +275,10 @@
       "icon": "globe",
       "shortEs": "Automatización Chromium headless ARM64, inspección DOM/red y capturas",
       "shortEn": "Headless ARM64 Chromium automation, DOM/network inspection & screenshots",
+      "shortAr": "أتمتة متصفح Chromium بدون واجهة على ARM64 وفحص DOM والشبكة واللقطات",
       "descriptionEs": "Automatización nativa de Chromium headless en Android ARM64, inspección de DOM y red, capturas de pantalla y auditoría Web Vitals mediante Chrome DevTools Protocol.",
       "description": "Native Android ARM64 headless Chromium automation, DOM/network inspection, screenshots & Web Vitals debugging via CDP.",
+      "descriptionAr": "أتمتة متصفح Chromium الأصلي على أندرويد ARM64 وفحص عناصر الصفحة وطلبات الشبكة والتقاط الشاشة وتدقيق الأداء عبر بروتوكول CDP.",
       "archiveUrl": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/chrome-devtools-plugin/chrome-devtools-plugin.zip",
       "mcp": {
         "command": "/system/bin/sh",
@@ -230,8 +294,10 @@
       "icon": "smartphone",
       "shortEs": "Habilidades oficiales de arquitectura Android, Compose y utilidades ADB",
       "shortEn": "Official Android architecture, Jetpack Compose & ADB device skills",
+      "shortAr": "مهارات معمارية أندرويد الرسمية وJetpack Compose وأدوات ADB على الجهاز",
       "descriptionEs": "Puente Android CLI en el dispositivo, utilidades Shizuku rish y habilidades oficiales de arquitectura Android y Jetpack Compose adaptadas a ARM64.",
       "description": "On-device Android CLI bridge, Shizuku rish helpers, and official Android architecture skills adapted for ARM64.",
+      "descriptionAr": "جسر Android CLI المحلي على الجهاز مع أدوات Shizuku rish ومهارات تطوير تطبيقات أندرويد وJetpack Compose الرسمية لمعمارية ARM64.",
       "archiveUrl": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/android-cli-plugin/android-cli-plugin.zip"
     },
     {
@@ -243,8 +309,10 @@
       "icon": "flask",
       "shortEs": "Investigación científica, cómputo numérico, bioinformática y análisis de datos",
       "shortEn": "Scientific research, numerical computing, genomics & data analysis skills",
+      "shortAr": "البحث العلمي والحوسبة العددية والمعلوماتية الحيوية وتحليل البيانات",
       "descriptionEs": "Suite de investigación científica, bioinformática, visualización reproducible y cómputo numérico estructurado para Android ARM64.",
       "description": "Scientific research, bioinformatics, reproducible visualization, and structured numerical data analysis workflows for Android ARM64.",
+      "descriptionAr": "حزمة متكاملة للبحث العلمي والمعلوماتية الحيوية والتصوير البياني القابل للتكرار وتحليل البيانات العددية على أندرويد ARM64.",
       "archiveUrl": "https://raw.githubusercontent.com/Yhoanes/antigravity-android-plugins/main/plugins/science/science.zip"
     }
   ]

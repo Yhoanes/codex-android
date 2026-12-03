@@ -22,17 +22,30 @@ public final class SplashOverlayHtml {
     public static String getOverlayHtml(String title, String message,
                                         String foregroundColor, String backgroundColor,
                                         boolean retryable) {
+        String lang = "en";
+        try {
+            String sysLang = java.util.Locale.getDefault().getLanguage();
+            if (sysLang != null) lang = sysLang.toLowerCase(java.util.Locale.ROOT);
+        } catch (Throwable ignored) {
+        }
+        boolean isAr = lang.startsWith("ar");
+        boolean isEs = lang.startsWith("es");
+        String dirAttr = isAr ? " dir=\"rtl\" lang=\"ar\"" : (" lang=\"" + escape(lang) + "\"");
+        String lblRetry = isAr ? "إعادة المحاولة" : (isEs ? "Reintentar" : "Retry");
+        String lblCopy = isAr ? "نسخ السجلات" : (isEs ? "Copiar registros" : "Copy Logs");
+        String lblSave = isAr ? "حفظ السجلات" : (isEs ? "Guardar registros" : "Save Logs");
+
         String safeTitle = escape(title == null ? "Codex" : title);
         String safe = escape(message == null ? "unknown error" : message);
         String button = retryable
                 ? "  <div class=\"btn-group\">\n"
-                + "    <button class=\"btn retry\" onclick=\"agyRetry()\">Retry</button>\n"
-                + "    <button class=\"btn sec\" onclick=\"agyCopyLogs()\">Copy Logs</button>\n"
-                + "    <button class=\"btn sec\" onclick=\"agySaveLogs()\">Save Logs</button>\n"
+                + "    <button class=\"btn retry\" onclick=\"agyRetry()\">" + lblRetry + "</button>\n"
+                + "    <button class=\"btn sec\" onclick=\"agyCopyLogs()\">" + lblCopy + "</button>\n"
+                + "    <button class=\"btn sec\" onclick=\"agySaveLogs()\">" + lblSave + "</button>\n"
                 + "  </div>\n"
                 : "";
         return "<!DOCTYPE html>\n"
-                + "<html>\n"
+                + "<html" + dirAttr + ">\n"
                 + "<head>\n"
                 + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n"
                 + "<style>\n"

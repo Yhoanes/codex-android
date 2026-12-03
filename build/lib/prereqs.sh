@@ -5,12 +5,14 @@
 need() { command -v "$1" >/dev/null 2>&1 || die "missing host tool: $1"; }
 
 check_tools() {
-    for t in aapt javac java zipalign apksigner zip unzip python3 sha256sum gzip file mktemp; do
+    for t in aapt javac java zipalign sha256sum gzip mktemp; do
         need "$t"
     done
+    command -v "$PYTHON_BIN" >/dev/null 2>&1 || die "missing Python 3 interpreter: $PYTHON_BIN"
+    if [ -z "${APKSIGNER_JAR:-}" ] && ! command -v apksigner >/dev/null 2>&1 && ! command -v apksigner.bat >/dev/null 2>&1; then
+        die "missing host tool: apksigner"
+    fi
 
-    [ -f "$CORE_ARCHIVE_SRC" ]                 || die "Codex core archive not found: $CORE_ARCHIVE_SRC"
-    [ -f "$WEBVIEW_PAK_SRC" ]                  || die "webview-bundle.pak not found: $WEBVIEW_PAK_SRC"
     [ -f "$HOST_SRC_DIR/codex-serve.cjs" ]     || die "Codex host server not found: $HOST_SRC_DIR/codex-serve.cjs"
     [ -f "$HOST_SRC_DIR/extension.js" ]        || die "Official OpenAI extension.js not found: $HOST_SRC_DIR/extension.js"
     [ -f "$HOST_SRC_DIR/webview/index.html" ]  || die "Official OpenAI webview/index.html not found: $HOST_SRC_DIR/webview/index.html"
@@ -24,7 +26,6 @@ check_tools() {
     [ -f "$TOOLS_SRC_DIR/rish" ]               || die "Shizuku rish script not found: $TOOLS_SRC_DIR/rish"
     [ -f "$ANDROID_JAR" ]                      || die "android.jar not found: $ANDROID_JAR"
     [ -f "$R8_JAR" ]                           || die "r8.jar not found: $R8_JAR"
-    [ -f "$KEYSTORE" ]                         || die "keystore not found: $KEYSTORE"
     [ -f "$MANIFEST_XML" ]                     || die "AndroidManifest.xml not found: $MANIFEST_XML"
     [ -d "$WEB_DIR" ]                          || die "web/ directory not found: $WEB_DIR"
     [ -f "$GEN_ANDROID_CONFIG" ]               || die "gen_android_config.py not found: $GEN_ANDROID_CONFIG"

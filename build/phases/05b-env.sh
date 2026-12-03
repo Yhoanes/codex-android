@@ -30,11 +30,11 @@ fi
 ENV_TGZ="$ENV_ROOT/bootstrap/bootstrap.tar.gz"
 ENV_TAR="$ENV_ROOT/bootstrap/bootstrap.tar"
 if [ -f "$ENV_TGZ" ]; then
-    file -b "$ENV_TGZ" | grep -q '^gzip compressed' \
-        || die "env bootstrap is not gzip despite .tar.gz name: $ENV_TGZ"
+    gzip -t "$ENV_TGZ" \
+        || die "env bootstrap is not valid gzip despite .tar.gz name: $ENV_TGZ"
     BOOTSTRAP_SRC="$ENV_TGZ"
     BOOTSTRAP_GZ=1
-elif [ -f "$ENV_TAR" ] && file -b "$ENV_TAR" | grep -q 'tar archive'; then
+elif [ -f "$ENV_TAR" ]; then
     BOOTSTRAP_SRC="$ENV_TAR"
     BOOTSTRAP_GZ=0
 else
@@ -56,7 +56,7 @@ fi
 
 if [ "$DEV_MODE" -eq 1 ] && [ "${#PKG}" -eq "${#PKG_DEV}" ]; then
     log "  --dev: rewriting 10-byte prefix $PKG -> $PKG_DEV in staged env"
-    python3 - "$ENV_ASSETS" "$PKG" "$PKG_DEV" <<'PY'
+    "$PYTHON_BIN" - "$ENV_ASSETS" "$PKG" "$PKG_DEV" <<'PY'
 import gzip, io, os, sys, tarfile
 
 env_assets, src_pkg, dst_pkg = sys.argv[1], sys.argv[2].encode(), sys.argv[3].encode()
@@ -97,7 +97,23 @@ else
     done
 fi
 
-file -b "$BOOTSTRAP_STAGED" | grep -q '^gzip compressed' \
-    || die "staged bootstrap is not gzip: $BOOTSTRAP_STAGED"
 gzip -t "$BOOTSTRAP_STAGED" || die "staged bootstrap gzip integrity failed: $BOOTSTRAP_STAGED"
+
+"$PYTHON_BIN" - "$ENV_ASSETS" <<'PY'
+import os, sys
+env_assets = sys.argv[1]
+BINARY_EXTS = (".so", ".elf", ".gz", ".tar", ".zip", ".dex", ".png", ".webp")
+for sub in ("pkg", "overlay"):
+    for dp, _, fns in os.walk(os.path.join(env_assets, sub)):
+        for fn in fns:
+            if fn in ("ce-box", "rg") or fn.lower().endswith(BINARY_EXTS):
+                continue
+            p = os.path.join(dp, fn)
+            with open(p, "rb") as f:
+                data = f.read()
+            if b"\x00" not in data and b"\r\n" in data:
+                with open(p, "wb") as f:
+                    f.write(data.replace(b"\r\n", b"\n"))
+PY
+
 log "  staged assets/env ready (bootstrap.tar.gz gzip ok)"

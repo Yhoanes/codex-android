@@ -14,12 +14,93 @@
 
   var INITIAL_THEME = window.__CE_HOST_THEME__ || "dark";
   var currentTheme = INITIAL_THEME === "light" ? "light" : "dark";
+  var currentLocale = String(
+    window.__CE_HOST_LOCALE__ || document.documentElement.lang || navigator.language || "en"
+  ).trim() || "en";
+  var langCode = currentLocale.split(/[-_]/)[0].toLowerCase();
+  var isAr = langCode === "ar";
+  var isEs = langCode === "es";
+  var isRtl = /^(ar|he|iw|fa|ur|ps|sd|ug|yi)$/i.test(langCode);
+
   var currentWorkspace = normalizeWsPath(window.__CE_INITIAL_WORKSPACE__ || "/storage/emulated/0/Documents/Codex");
   var pendingCallbacks = Object.create(null);
   var cbCounter = 0;
   var suppressPopStateCount = 0;
   var overlayHistoryDepth = 0;
-  var isEs = /^es\b/i.test(navigator.language || "es");
+
+  var STRINGS = {
+    timedOut: { es: "Tiempo de espera agotado", en: "Timed out", ar: "انتهت مهلة الانتظار" },
+    selectWsAria: { es: "Seleccionar carpeta de trabajo", en: "Select workspace folder", ar: "اختيار مجلد العمل" },
+    workspaceTitle: { es: "Espacio de trabajo", en: "Workspace", ar: "مساحة العمل" },
+    wsToastPrefix: { es: "Carpeta: ", en: "Workspace: ", ar: "مجلد العمل: " },
+    wsSwitchErr: { es: "No se pudo cambiar la carpeta", en: "Failed to switch folder", ar: "تعذّر تغيير المجلد" },
+    newFolder: { es: "Nueva carpeta…", en: "New folder…", ar: "مجلد جديد…" },
+    inDirPrefix: { es: "En: ", en: "In: ", ar: "في: " },
+    folderNamePlaceholder: { es: "Nombre de la carpeta…", en: "Folder name…", ar: "اسم المجلد…" },
+    folderCreateErr: { es: "Error al crear la carpeta", en: "Failed to create folder", ar: "تعذّر إنشاء المجلد" },
+    chooseFolder: { es: "Elegir carpeta…", en: "Choose folder…", ar: "اختيار مجلد…" },
+    selectFolderTitle: { es: "Seleccionar carpeta", en: "Select folder", ar: "اختيار مجلد" },
+    mktTitle: { es: "Nativos para Android (ARM64)", en: "Built for Android (ARM64)", ar: "مُصمّم لأندرويد (ARM64)" },
+    mktSub: {
+      es: "Herramientas MCP y habilidades compiladas localmente para ARM64 sin contenedores",
+      en: "Native ARM64 MCP servers and skills running locally without containers",
+      ar: "خوادم MCP ومهارات أصلية لمعمارية ARM64 تعمل محليًا بدون حاويات"
+    },
+    mktBusy: {
+      es: "Descargando e instalando paquete ARM64…",
+      en: "Downloading & installing ARM64 package…",
+      ar: "جارٍ تنزيل وتثبيت حزمة ARM64…"
+    },
+    installedBadge: { es: " · Instalado", en: " · Installed", ar: " · مُثبّت" },
+    uninstall: { es: "Desinstalar", en: "Uninstall", ar: "إلغاء التثبيت" },
+    bridgeUnavailable: { es: "Puente nativo no disponible", en: "Native bridge unavailable", ar: "الجسر الأصلي غير متاح" },
+    enabledSuffix: { es: " activado", en: " enabled", ar: " مُفعّل" },
+    disabledSuffix: { es: " desactivado", en: " disabled", ar: " مُعطّل" },
+    uninstalledSuffix: { es: " desinstalado", en: " uninstalled", ar: " تم إلغاء تثبيته" },
+    installErr: { es: "Error al instalar", en: "Install failed", ar: "فشل التثبيت" },
+    pluginUpdateErr: { es: "Error al actualizar complemento", en: "Plugin update failed", ar: "فشل تحديث الإضافة" },
+    uninstallErr: { es: "Error al desinstalar", en: "Uninstall failed", ar: "فشل إلغاء التثبيت" },
+    close: { es: "Cerrar", en: "Close", ar: "إغلاق" },
+    back: { es: "Atrás", en: "Back", ar: "رجوع" },
+    androidPicker: { es: "Selector nativo de Android", en: "Android System Picker", ar: "منتقي ملفات أندرويد" },
+    pickerUnavailable: { es: "Selector no disponible", en: "Picker unavailable", ar: "المنتقي غير متاح" },
+    useFolder: { es: "Usar esta carpeta", en: "Use folder", ar: "استخدام هذا المجلد" },
+    save: { es: "Guardar", en: "Save", ar: "حفظ" },
+    savedPrefix: { es: "Guardado ", en: "Saved ", ar: "تم حفظ " },
+    saveErr: { es: "Error al guardar", en: "Save failed", ar: "فشل الحفظ" },
+    attachFolder: { es: "Adjuntar carpeta", en: "Attach folder", ar: "إرفاق مجلد" },
+    fileTooLargePrefix: { es: "Archivo mayor de 11 MB: ", en: "File exceeds 11 MB: ", ar: "الملف يتجاوز 11 ميجابايت: " },
+    otaChecking: { es: "Comprobando GitHub Releases…", en: "Checking GitHub Releases…", ar: "جارٍ التحقق من إصدارات GitHub…" },
+    otaDownloadingPrefix: { es: "Descargando v", en: "Downloading v", ar: "جارٍ تنزيل v" },
+    otaReadyPrefix: { es: "Nueva versión v", en: "New release v", ar: "الإصدار الجديد v" },
+    otaReadySuffix: { es: " verificada y lista para instalar", en: " verified and ready to install", ar: " تم التحقق منه وجاهز للتثبيت" },
+    otaIdleSuffix: { es: "Actualizaciones vía GitHub Releases", en: "GitHub Releases OTA", ar: "تحديثات هوائية عبر GitHub Releases" },
+    otaTitle: { es: "Actualizaciones de Codex", en: "Codex App Updates", ar: "تحديثات تطبيق Codex" },
+    otaInstallVerPrefix: { es: "Instalar v", en: "Install v", ar: "تثبيت v" },
+    otaCheckBtn: { es: "Buscar actualizaciones", en: "Check for updates", ar: "التحقق من التحديثات" },
+    otaBannerPrefix: { es: "Actualización v", en: "Update v", ar: "التحديث v" },
+    otaBannerSuffix: { es: " lista", en: " ready", ar: " جاهز" },
+    installBtn: { es: "Instalar", en: "Install", ar: "تثبيت" },
+    changesTitle: { es: "Diferencias", en: "Changes", ar: "التغييرات" }
+  };
+
+  function t(key) {
+    var entry = STRINGS[key];
+    if (!entry) return key;
+    if (isAr && entry.ar) return entry.ar;
+    if (isEs && entry.es) return entry.es;
+    return entry.en || entry.es || key;
+  }
+
+  function applyDocumentDirection() {
+    if (!document.documentElement) return;
+    if (!document.documentElement.getAttribute("lang")) {
+      document.documentElement.setAttribute("lang", currentLocale);
+    }
+    if (isRtl) {
+      document.documentElement.setAttribute("dir", "rtl");
+    }
+  }
 
   function normalizeWsPath(p) {
     var s = String(p || "").trim().replace(/\\/g, "/");
@@ -117,8 +198,8 @@
         var b = getBridge();
         if (b && typeof b.installMarketplacePluginAsync === "function" && BRIDGE_TOKEN) {
           var cbId = registerTimedCallback("inst_", 120000, function (res) {
-            if (cb) cb(res || { ok: false, error: isEs ? "Tiempo de espera agotado" : "Timed out" });
-          }, { ok: false, error: isEs ? "Tiempo de espera agotado" : "Timed out" });
+            if (cb) cb(res || { ok: false, error: t("timedOut") });
+          }, { ok: false, error: t("timedOut") });
           b.installMarketplacePluginAsync(
             BRIDGE_TOKEN,
             cbId,
@@ -272,6 +353,12 @@
       if (kind === "github") {
         return '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>';
       }
+      if (kind === "doc") {
+        return '<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M5.5 2.5H11.8L15.5 6.2V16.3C15.5 16.96 14.96 17.5 14.3 17.5H5.5C4.84 17.5 4.3 16.96 4.3 16.3V3.7C4.3 3.04 4.84 2.5 5.5 2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M11.5 2.6V6.5H15.4M7.2 10.2H12.6M7.2 13.2H11.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      }
+      if (kind === "hub") {
+        return '<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="2.3" stroke="currentColor" stroke-width="1.4"/><circle cx="4.2" cy="5.5" r="1.7" stroke="currentColor" stroke-width="1.35"/><circle cx="15.8" cy="5.5" r="1.7" stroke="currentColor" stroke-width="1.35"/><circle cx="4.2" cy="14.5" r="1.7" stroke="currentColor" stroke-width="1.35"/><circle cx="15.8" cy="14.5" r="1.7" stroke="currentColor" stroke-width="1.35"/><path d="M5.7 6.5L8.2 8.5M14.3 6.5L11.8 8.5M5.7 13.5L8.2 11.5M14.3 13.5L11.8 11.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
+      }
       if (kind === "binary") {
         return '<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.4"/><rect x="11" y="11" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M14 3V9M11 6H17M6 11V17" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
       }
@@ -320,22 +407,23 @@
       ".ce-cmp-ws-btn { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 8px; border: none; border-radius: 9999px; background: transparent; color: var(--vscode-descriptionForeground, #9b9b9b); font-family: inherit; font-size: 13px; font-weight: 400; line-height: 1; cursor: pointer; min-width: 0; max-width: 152px; transition: background 0.12s ease, color 0.12s ease; }",
       ".ce-cmp-ws-btn::after { content: ''; position: absolute; inset: -8px -4px; }",
       ".ce-cmp-ws-btn:hover, .ce-cmp-ws-btn.open { background: rgba(128, 128, 128, 0.12); color: var(--vscode-foreground, #ececec); }",
-      ".ce-cmp-ws-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }",
+      ".ce-cmp-ws-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; direction: ltr; }",
 
       /* Native OpenAI Radix-Style Floating Workspace Popover */
       "#ce-ws-popover { position: fixed; z-index: 9500; min-width: 244px; max-width: min(316px, calc(100vw - 24px)); padding: 5px; border-radius: 14px; background: #1f1f1f; color: #ececec; border: 1px solid rgba(255, 255, 255, 0.10); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); font-family: var(--vscode-font-family, -apple-system, sans-serif); font-size: 13.5px; display: none; flex-direction: column; gap: 1px; transform-origin: bottom left; animation: cePopIn 0.12s cubic-bezier(0.16, 1, 0.3, 1); box-sizing: border-box; }",
+      "html[dir='rtl'] #ce-ws-popover { transform-origin: bottom right; }",
       "html[data-ce-theme='light'] #ce-ws-popover { background: #ffffff; color: #0d0d0d; border-color: rgba(0, 0, 0, 0.10); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16); }",
       "#ce-ws-popover.open { display: flex; }",
       "@keyframes cePopIn { from { opacity: 0; transform: translateY(4px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }",
-      ".ce-pop-sec { padding: 6px 10px 4px; font-size: 11.5px; font-weight: 500; color: #8e8e8e; user-select: none; }",
+      ".ce-pop-sec { padding: 6px 10px 4px; font-size: 11.5px; font-weight: 500; color: #8e8e8e; user-select: none; text-align: start; }",
       ".ce-pop-list { max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; -webkit-overflow-scrolling: touch; }",
-      ".ce-pop-item { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 40px; padding: 0 10px; border: none; border-radius: 9px; background: transparent; color: inherit; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; box-sizing: border-box; }",
+      ".ce-pop-item { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 40px; padding: 0 10px; border: none; border-radius: 9px; background: transparent; color: inherit; font: inherit; font-size: 13.5px; text-align: start; cursor: pointer; box-sizing: border-box; }",
       ".ce-pop-item:hover, .ce-pop-item:active { background: rgba(128, 128, 128, 0.14); }",
       ".ce-pop-item-lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
       ".ce-pop-sep { height: 1px; margin: 4px 6px; background: rgba(128, 128, 128, 0.16); }",
       ".ce-pop-inline-box { padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; }",
-      ".ce-pop-hint { font-size: 11px; color: #8e8e8e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
-      ".ce-pop-inp { width: 100%; min-height: 38px; box-sizing: border-box; padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(128, 128, 128, 0.28); background: rgba(0, 0, 0, 0.22); color: inherit; font: inherit; font-size: 13.5px; outline: none; }",
+      ".ce-pop-hint { font-size: 11px; color: #8e8e8e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; text-align: start; }",
+      ".ce-pop-inp { width: 100%; min-height: 38px; box-sizing: border-box; padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(128, 128, 128, 0.28); background: rgba(0, 0, 0, 0.22); color: inherit; font: inherit; font-size: 13.5px; outline: none; text-align: start; }",
       "html[data-ce-theme='light'] .ce-pop-inp { background: rgba(0, 0, 0, 0.04); }",
       ".ce-pop-inp:focus { border-color: #ececec; }",
       "html[data-ce-theme='light'] .ce-pop-inp:focus { border-color: #0d0d0d; }",
@@ -346,20 +434,20 @@
       ".ce-mkt-title-wrap { display: inline-flex; align-items: center; gap: 8px; }",
       ".ce-mkt-title { font-size: 13.5px; font-weight: 500; color: var(--vscode-foreground, #ececec); }",
       ".ce-mkt-count { display: inline-flex; align-items: center; justify-content: center; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; background: rgba(128, 128, 128, 0.16); color: var(--vscode-descriptionForeground, #9b9b9b); }",
-      ".ce-mkt-sub { font-size: 12.5px; color: var(--vscode-descriptionForeground, #9b9b9b); margin: -4px 0 4px; }",
+      ".ce-mkt-sub { font-size: 12.5px; color: var(--vscode-descriptionForeground, #9b9b9b); margin: -4px 0 4px; text-align: start; }",
       ".ce-mkt-grid { display: flex; flex-direction: column; gap: 8px; }",
       ".ce-mkt-card { border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.09); background: rgba(255, 255, 255, 0.015); transition: background 0.14s ease, border-color 0.14s ease; overflow: hidden; }",
       "html[data-ce-theme='light'] .ce-mkt-card { border-color: rgba(0, 0, 0, 0.09); background: rgba(0, 0, 0, 0.015); }",
       ".ce-mkt-card:hover { background: rgba(128, 128, 128, 0.06); }",
       ".ce-mkt-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 12px 14px; cursor: pointer; user-select: none; box-sizing: border-box; }",
       ".ce-mkt-ico { width: 36px; height: 36px; border-radius: 10px; background: rgba(128, 128, 128, 0.12); color: var(--vscode-foreground, #ececec); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }",
-      ".ce-mkt-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }",
+      ".ce-mkt-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: start; }",
       ".ce-mkt-name-row { display: flex; align-items: center; gap: 6px; min-width: 0; }",
       ".ce-mkt-name { font-size: 14px; font-weight: 500; color: var(--vscode-foreground, #ececec); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
       ".ce-mkt-desc { font-size: 12.5px; color: var(--vscode-descriptionForeground, #9b9b9b); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
       ".ce-mkt-right { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }",
-      /* Exact OpenAI Pill Switch with 44px touch target via ::before */
-      ".ce-switch { position: relative; width: 36px; height: 20px; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, 0.36); background: transparent; padding: 0; cursor: pointer; transition: background 0.16s ease, border-color 0.16s ease; flex-shrink: 0; }",
+      /* Exact OpenAI Pill Switch with 44px touch target via ::before (direction:ltr keeps thumb physics identical in RTL) */
+      ".ce-switch { direction: ltr; position: relative; width: 36px; height: 20px; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, 0.36); background: transparent; padding: 0; cursor: pointer; transition: background 0.16s ease, border-color 0.16s ease; flex-shrink: 0; }",
       ".ce-switch::before { content: ''; position: absolute; inset: -12px -6px; }",
       "html[data-ce-theme='light'] .ce-switch { border-color: rgba(0, 0, 0, 0.32); }",
       ".ce-switch-thumb { position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #ececec; transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), background 0.16s ease; }",
@@ -371,8 +459,10 @@
       "@keyframes ceSpin { to { transform: rotate(360deg); } }",
       ".ce-spinner { width: 16px; height: 16px; border: 1.8px solid rgba(128,128,128,0.3); border-top-color: currentColor; border-radius: 50%; animation: ceSpin 0.7s linear infinite; }",
       ".ce-mkt-chev { color: var(--vscode-descriptionForeground, #9b9b9b); opacity: 0.55; transition: transform 0.15s ease; display: inline-flex; }",
+      "html[dir='rtl'] .ce-mkt-chev svg, html[dir='rtl'] .ce-sub-back svg { transform: scaleX(-1); }",
       ".ce-mkt-card.expanded .ce-mkt-chev { transform: rotate(90deg); }",
-      ".ce-mkt-detail { display: none; padding: 0 14px 12px 62px; font-size: 12.5px; line-height: 1.45; color: var(--vscode-descriptionForeground, #9b9b9b); }",
+      "html[dir='rtl'] .ce-mkt-card.expanded .ce-mkt-chev { transform: rotate(-90deg); }",
+      ".ce-mkt-detail { display: none; padding-top: 0; padding-bottom: 12px; padding-inline-start: 62px; padding-inline-end: 14px; font-size: 12.5px; line-height: 1.45; color: var(--vscode-descriptionForeground, #9b9b9b); text-align: start; }",
       ".ce-mkt-card.expanded .ce-mkt-detail { display: block; }",
       ".ce-mkt-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }",
 
@@ -380,14 +470,14 @@
       "#ce-subpanel-sheet { position: fixed; inset: 0; z-index: 8800; background: var(--ce-bg-primary); display: none; flex-direction: column; }",
       "#ce-subpanel-sheet.open { display: flex; }",
       ".ce-sub-hdr { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 12px; background: var(--ce-bg-primary); border-bottom: 1px solid var(--ce-border); font-family: var(--vscode-font-family); font-size: 13.5px; font-weight: 500; flex-shrink: 0; }",
-      ".ce-sub-back { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 12px 0 8px; border-radius: 999px; border: 1px solid var(--ce-border); background: transparent; color: var(--ce-fg-primary); font: inherit; font-size: 12.5px; cursor: pointer; }",
+      ".ce-sub-back { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding-top: 0; padding-bottom: 0; padding-inline-start: 8px; padding-inline-end: 12px; border-radius: 999px; border: 1px solid var(--ce-border); background: transparent; color: var(--ce-fg-primary); font: inherit; font-size: 12.5px; cursor: pointer; }",
       ".ce-sub-back:hover { background: var(--ce-bg-hover); }",
       "#ce-subpanel-frame { flex: 1; width: 100%; border: none; background: var(--ce-bg-primary); }",
       "#ce-dialog-backdrop { position: fixed; inset: 0; z-index: 9600; background: rgba(0, 0, 0, 0.55); display: none; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }",
       "#ce-dialog-backdrop.open { display: flex; }",
-      "#ce-dialog-box { width: 100%; max-width: 520px; max-height: min(84dvh, 640px); background: #1f1f1f; color: #ececec; border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 16px; box-shadow: 0 16px 44px rgba(0, 0, 0, 0.55); display: flex; flex-direction: column; overflow: hidden; font-family: var(--vscode-font-family); font-size: 13px; }",
+      "#ce-dialog-box { width: 100%; max-width: 520px; max-height: min(84dvh, 640px); background: #1f1f1f; color: #ececec; border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 16px; box-shadow: 0 16px 44px rgba(0, 0, 0, 0.55); display: flex; flex-direction: column; overflow: hidden; font-family: var(--vscode-font-family); font-size: 13px; text-align: start; }",
       "html[data-ce-theme='light'] #ce-dialog-box { background: #ffffff; color: #0d0d0d; border-color: rgba(0, 0, 0, 0.10); }",
-      ".ce-dlg-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 8px 12px 8px 14px; border-bottom: 1px solid rgba(128, 128, 128, 0.16); box-sizing: border-box; }",
+      ".ce-dlg-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 8px 12px; border-bottom: 1px solid rgba(128, 128, 128, 0.16); box-sizing: border-box; }",
       ".ce-dlg-close { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: none; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; }",
       ".ce-dlg-close:hover { background: rgba(128, 128, 128, 0.12); }",
       ".ce-dlg-body { flex: 1; overflow-y: auto; padding: 14px; -webkit-overflow-scrolling: touch; }",
@@ -397,7 +487,7 @@
       "html[data-ce-theme='light'] .ce-btn.primary { background: #0d0d0d; color: #ffffff; }",
       ".ce-ws-row { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 10px; border-radius: 9px; cursor: pointer; }",
       ".ce-ws-row:hover { background: rgba(128, 128, 128, 0.12); }",
-      ".ce-editor-area { width: 100%; min-height: 300px; box-sizing: border-box; padding: 10px; border-radius: 10px; border: 1px solid rgba(128, 128, 128, 0.24); background: rgba(0,0,0,0.2); color: inherit; font-family: var(--vscode-editor-font-family); font-size: 12px; line-height: 1.45; resize: vertical; outline: none; }",
+      ".ce-editor-area { width: 100%; min-height: 300px; box-sizing: border-box; padding: 10px; border-radius: 10px; border: 1px solid rgba(128, 128, 128, 0.24); background: rgba(0,0,0,0.2); color: inherit; font-family: var(--vscode-editor-font-family); font-size: 12px; line-height: 1.45; resize: vertical; outline: none; direction: ltr; text-align: left; }",
       "#ce-toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 9900; background: #262626; color: #ececec; border: 1px solid rgba(255,255,255,0.12); border-radius: 999px; padding: 7px 14px; font-family: var(--vscode-font-family); font-size: 12.5px; box-shadow: 0 8px 24px rgba(0,0,0,0.45); opacity: 0; pointer-events: none; transition: opacity 0.16s ease; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
       "#ce-toast.visible { opacity: 1; }"
     ].join("\n");
@@ -471,7 +561,7 @@
     btn.type = "button";
     btn.className = "ce-cmp-ws-btn";
     btn.setAttribute("data-ce-ws-trigger", "1");
-    btn.setAttribute("aria-label", isEs ? "Seleccionar carpeta de trabajo" : "Select workspace folder");
+    btn.setAttribute("aria-label", t("selectWsAria"));
     btn.title = currentWorkspace;
     btn.innerHTML = SVG.folder14;
 
@@ -532,12 +622,20 @@
   }
 
   function isExistingConversationView() {
-    // Check only active composer placeholder attribute or back-toolbar header — O(1), zero transcript scan
+    if (document.querySelector("[data-message-author-role], [data-turn-id]")) {
+      return true;
+    }
     if (document.querySelector("[data-docked-chat-toolbar] button[aria-label]")) {
       var ph = document.querySelector("[contenteditable='true'][data-placeholder], [data-placeholder]");
       if (ph) {
         var ptxt = ph.getAttribute("data-placeholder") || "";
-        if (ptxt.indexOf("seguimiento") !== -1 || ptxt.indexOf("follow-up") !== -1) return true;
+        if (
+          ptxt.indexOf("seguimiento") !== -1 ||
+          ptxt.indexOf("follow-up") !== -1 ||
+          ptxt.indexOf("متابعة") !== -1
+        ) {
+          return true;
+        }
       }
     }
     return false;
@@ -554,9 +652,9 @@
       if (changed && wasInThread) {
         apiPost("/api/sessions/new", {}).catch(function () {});
       }
-      showToast((isEs ? "Carpeta: " : "Workspace: ") + basename(norm));
+      showToast(t("wsToastPrefix") + basename(norm));
     }).catch(function () {
-      showToast(isEs ? "No se pudo cambiar la carpeta" : "Failed to switch folder");
+      showToast(t("wsSwitchErr"));
     });
   }
 
@@ -586,7 +684,7 @@
 
     var sec = document.createElement("div");
     sec.className = "ce-pop-sec";
-    sec.textContent = isEs ? "Espacio de trabajo" : "Workspace";
+    sec.textContent = t("workspaceTitle");
     wsPopoverEl.appendChild(sec);
 
     var listWrap = document.createElement("div");
@@ -615,7 +713,7 @@
         item.title = p;
         item.innerHTML =
           SVG.folder14 +
-          '<span class="ce-pop-item-lbl">' + escapeHtml(basename(p)) + "</span>" +
+          '<span class="ce-pop-item-lbl" dir="ltr">' + escapeHtml(basename(p)) + "</span>" +
           (isCur ? SVG.check14 : "");
         item.onclick = function () { activatePickedWorkspace(p); };
         listWrap.appendChild(item);
@@ -640,7 +738,7 @@
     var newFolderBtn = document.createElement("button");
     newFolderBtn.type = "button";
     newFolderBtn.className = "ce-pop-item";
-    newFolderBtn.innerHTML = SVG.folderPlus15 + '<span class="ce-pop-item-lbl">' + (isEs ? "Nueva carpeta…" : "New folder…") + "</span>";
+    newFolderBtn.innerHTML = SVG.folderPlus15 + '<span class="ce-pop-item-lbl">' + escapeHtml(t("newFolder")) + "</span>";
     newFolderBtn.onclick = function () {
       newFolderBtn.style.display = "none";
       var box = document.createElement("div");
@@ -648,11 +746,11 @@
       var parentDir = "/storage/emulated/0/Documents";
       var hint = document.createElement("div");
       hint.className = "ce-pop-hint";
-      hint.textContent = (isEs ? "En: " : "In: ") + parentDir + "/";
+      hint.textContent = t("inDirPrefix") + parentDir + "/";
       var inp = document.createElement("input");
       inp.type = "text";
       inp.className = "ce-pop-inp";
-      inp.placeholder = isEs ? "Nombre de la carpeta…" : "Folder name…";
+      inp.placeholder = t("folderNamePlaceholder");
       var creating = false;
       inp.onkeydown = function (e) {
         if (e.key === "Enter") {
@@ -668,12 +766,12 @@
             } else {
               creating = false;
               inp.disabled = false;
-              showToast(isEs ? "Error al crear la carpeta" : "Failed to create folder");
+              showToast(t("folderCreateErr"));
             }
           }).catch(function () {
             creating = false;
             inp.disabled = false;
-            showToast(isEs ? "Error al crear la carpeta" : "Failed to create folder");
+            showToast(t("folderCreateErr"));
           });
         } else if (e.key === "Escape") {
           closeWorkspacePopover();
@@ -690,11 +788,11 @@
     var browseBtn = document.createElement("button");
     browseBtn.type = "button";
     browseBtn.className = "ce-pop-item";
-    browseBtn.innerHTML = SVG.folderOpen15 + '<span class="ce-pop-item-lbl">' + (isEs ? "Elegir carpeta…" : "Choose folder…") + "</span>";
+    browseBtn.innerHTML = SVG.folderOpen15 + '<span class="ce-pop-item-lbl">' + escapeHtml(t("chooseFolder")) + "</span>";
     browseBtn.onclick = function () {
       closeWorkspacePopover();
       var rpc = getHostRpc();
-      openFolderBrowserModal(isEs ? "Seleccionar carpeta" : "Select folder", function (picked) {
+      openFolderBrowserModal(t("selectFolderTitle"), function (picked) {
         if (picked) activatePickedWorkspace(picked);
       }, rpc);
     };
@@ -715,7 +813,9 @@
 
       var r = activeAnchorBtnEl.getBoundingClientRect();
       var pr = wsPopoverEl.getBoundingClientRect();
-      var left = Math.max(10, Math.min(r.left, viewW - pr.width - 10));
+      var rtlNow = document.documentElement.getAttribute("dir") === "rtl" || isRtl;
+      var desiredLeft = rtlNow ? (r.right - pr.width) : r.left;
+      var left = Math.max(10, Math.min(desiredLeft, viewW - pr.width - 10));
       var top = r.top - pr.height - 8;
       if (top < viewTop + 10) {
         top = Math.min(r.bottom + 8, viewBottom - pr.height - 10);
@@ -729,7 +829,7 @@
     window.addEventListener("resize", viewportRepositionHandler);
     if (window.visualViewport) {
       window.visualViewport.addEventListener("resize", viewportRepositionHandler);
-      window.visualViewport.addEventListener("scroll", viewportRepositionHandler);
+      window.visualViewport.removeEventListener("scroll", viewportRepositionHandler);
     }
     repositionPopover();
   }
@@ -743,25 +843,55 @@
   var expandedCards = Object.create(null);
   var busyPlugins = Object.create(null);
 
+  var MCP_HEADING_SET = {
+    "Servidores MCP": 1,
+    "MCP servers": 1,
+    "MCP Servers": 1,
+    "Complementos": 1,
+    "Plugins": 1,
+    "خوادم MCP": 1,
+    "تكوين خوادم MCP": 1,
+    "الإضافات": 1,
+    "المكونات الإضافية": 1,
+    "Serveurs MCP": 1,
+    "MCP-Server": 1,
+    "Servidores de MCP": 1
+  };
+
+  function resolveScrollableSettingsBox(el, root, excludeId) {
+    var box = el.parentElement;
+    while (box && box.parentElement && box.parentElement !== root && box.parentElement !== document.body) {
+      var parent = box.parentElement;
+      var pst = window.getComputedStyle(parent);
+      if (pst.display === "flex" && (pst.flexDirection === "row" || pst.flexDirection === "row-reverse")) break;
+      if (pst.overflowY === "auto" || pst.overflowY === "scroll") break;
+      box = parent;
+    }
+    if (box) {
+      var bst = window.getComputedStyle(box);
+      if ((bst.overflowY === "auto" || bst.overflowY === "scroll") && box.firstElementChild && box.firstElementChild.id !== excludeId) {
+        return box.firstElementChild;
+      }
+      return box;
+    }
+    return null;
+  }
+
   function findSettingsContentHost() {
     if (!IS_SUBPANEL) return null;
     var root = document.getElementById("root");
     if (!root) return null;
+
+    var locPath = (window.location.pathname || "") + (window.location.hash || "");
+    var isMcpRoute = /settings\/(mcp-settings|plugins)\b/i.test(locPath);
 
     var candidates = root.querySelectorAll("h1, h2, h3, [role='heading'], div, span");
     for (var i = 0; i < candidates.length; i++) {
       var el = candidates[i];
       if (el.children.length > 0) continue;
       var txt = (el.textContent || "").trim();
-      if (
-        txt !== "Servidores MCP" &&
-        txt !== "MCP servers" &&
-        txt !== "MCP Servers" &&
-        txt !== "Complementos" &&
-        txt !== "Plugins"
-      ) {
-        continue;
-      }
+      var matchedByHeading = Boolean(MCP_HEADING_SET[txt]) || (isMcpRoute && txt.indexOf("MCP") !== -1);
+      if (!matchedByHeading && !isMcpRoute) continue;
       if (el.closest("button, a, nav, aside, [role='tablist'], article, [data-message-author-role], #ce-arm64-market-section")) {
         continue;
       }
@@ -769,22 +899,8 @@
       if (parseFloat(fst.fontSize || "0") < 17) {
         continue;
       }
-
-      var box = el.parentElement;
-      while (box && box.parentElement && box.parentElement !== root && box.parentElement !== document.body) {
-        var parent = box.parentElement;
-        var pst = window.getComputedStyle(parent);
-        if (pst.display === "flex" && pst.flexDirection === "row") break;
-        if (pst.overflowY === "auto" || pst.overflowY === "scroll") break;
-        box = parent;
-      }
-      if (box) {
-        var bst = window.getComputedStyle(box);
-        if ((bst.overflowY === "auto" || bst.overflowY === "scroll") && box.firstElementChild && box.firstElementChild.id !== "ce-arm64-market-section") {
-          return box.firstElementChild;
-        }
-        return box;
-      }
+      var resolved = resolveScrollableSettingsBox(el, root, "ce-arm64-market-section");
+      if (resolved) return resolved;
     }
     return null;
   }
@@ -822,6 +938,18 @@
     });
   }
 
+  function pickPluginShortText(pl) {
+    if (isAr && pl.shortAr) return pl.shortAr;
+    if (isEs && pl.shortEs) return pl.shortEs;
+    return pl.shortEn || pl.description || pl.shortEs || "";
+  }
+
+  function pickPluginFullDesc(pl) {
+    if (isAr && pl.descriptionAr) return pl.descriptionAr;
+    if (isEs && pl.descriptionEs) return pl.descriptionEs;
+    return pl.description || pl.shortEn || pl.descriptionEs || "";
+  }
+
   function renderArm64Cards() {
     if (!marketSectionEl) return;
     var list = marketCatalogCache || [];
@@ -831,16 +959,14 @@
     hdr.className = "ce-mkt-hdr";
     hdr.innerHTML =
       '<div class="ce-mkt-title-wrap">' +
-      '<span class="ce-mkt-title">' + (isEs ? "Nativos para Android (ARM64)" : "Built for Android (ARM64)") + "</span>" +
+      '<span class="ce-mkt-title">' + escapeHtml(t("mktTitle")) + "</span>" +
       '<span class="ce-mkt-count">' + list.length + "</span>" +
       "</div>";
     marketSectionEl.appendChild(hdr);
 
     var sub = document.createElement("div");
     sub.className = "ce-mkt-sub";
-    sub.textContent = isEs
-      ? "Herramientas MCP y habilidades compiladas localmente para ARM64 sin contenedores"
-      : "Native ARM64 MCP servers and skills running locally without containers";
+    sub.textContent = t("mktSub");
     marketSectionEl.appendChild(sub);
 
     var grid = document.createElement("div");
@@ -864,9 +990,7 @@
 
       var body = document.createElement("div");
       body.className = "ce-mkt-body";
-      var shortText = isBusy
-        ? (isEs ? "Descargando e instalando paquete ARM64…" : "Downloading & installing ARM64 package…")
-        : ((isEs ? pl.shortEs : pl.shortEn) || (isEs ? pl.descriptionEs : pl.description) || "");
+      var shortText = isBusy ? t("mktBusy") : pickPluginShortText(pl);
 
       body.innerHTML =
         '<div class="ce-mkt-name-row"><span class="ce-mkt-name">' + escapeHtml(pl.title || id) + "</span></div>" +
@@ -911,7 +1035,7 @@
 
       var detail = document.createElement("div");
       detail.className = "ce-mkt-detail";
-      var fullDesc = (isEs ? pl.descriptionEs : pl.description) || shortText;
+      var fullDesc = pickPluginFullDesc(pl) || shortText;
       var dText = document.createElement("div");
       dText.textContent = fullDesc;
       detail.appendChild(dText);
@@ -919,8 +1043,8 @@
       var meta = document.createElement("div");
       meta.className = "ce-mkt-meta";
       meta.innerHTML =
-        '<span>v' + escapeHtml(pl.version || "1.0.0") + " · ARM64" +
-        (pl.installed ? (isEs ? " · Instalado" : " · Installed") : "") + "</span>";
+        '<span dir="ltr">v' + escapeHtml(pl.version || "1.0.0") + " · ARM64" +
+        (pl.installed ? escapeHtml(t("installedBadge")) : "") + "</span>";
 
       if (pl.installed && !isBusy) {
         var unBtn = document.createElement("button");
@@ -929,7 +1053,7 @@
         unBtn.style.minHeight = "34px";
         unBtn.style.padding = "0 12px";
         unBtn.style.fontSize = "12px";
-        unBtn.textContent = isEs ? "Desinstalar" : "Uninstall";
+        unBtn.textContent = t("uninstall");
         unBtn.onclick = function (ev) {
           ev.stopPropagation();
           onUninstallArm64Plugin(pl);
@@ -960,18 +1084,18 @@
 
     if (nextEnable && !pl.installed && pl.archiveUrl) {
       if (!rpc) {
-        finishRefresh(isEs ? "Puente nativo no disponible" : "Native bridge unavailable");
+        finishRefresh(t("bridgeUnavailable"));
         return;
       }
       var started = rpc.installPlugin(nameKey, pl.archiveUrl, pl.version || "1.0.0", pl.sha256 || "", function (res) {
         if (res && res.ok) {
-          finishRefresh((pl.title || nameKey) + (isEs ? " activado" : " enabled"));
+          finishRefresh((pl.title || nameKey) + t("enabledSuffix"));
         } else {
-          finishRefresh((res && res.error) || (isEs ? "Error al instalar" : "Install failed"));
+          finishRefresh((res && res.error) || t("installErr"));
         }
       });
       if (!started) {
-        finishRefresh(isEs ? "Puente nativo no disponible" : "Native bridge unavailable");
+        finishRefresh(t("bridgeUnavailable"));
       }
       return;
     }
@@ -979,9 +1103,9 @@
     if (pl.installed && rpc) {
       var toggled = rpc.togglePlugin(nameKey, nextEnable, function (res) {
         if (res && res.ok) {
-          finishRefresh((pl.title || nameKey) + (nextEnable ? (isEs ? " activado" : " enabled") : (isEs ? " desactivado" : " disabled")));
+          finishRefresh((pl.title || nameKey) + (nextEnable ? t("enabledSuffix") : t("disabledSuffix")));
         } else {
-          finishRefresh((res && res.error) || (isEs ? "Error al actualizar complemento" : "Plugin update failed"));
+          finishRefresh((res && res.error) || t("pluginUpdateErr"));
         }
       });
       if (toggled) return;
@@ -990,7 +1114,7 @@
     apiPost("/api/plugins/toggle", { id: id, enable: nextEnable }).then(function () {
       finishRefresh();
     }).catch(function () {
-      finishRefresh(isEs ? "Error al actualizar complemento" : "Plugin update failed");
+      finishRefresh(t("pluginUpdateErr"));
     });
   }
 
@@ -999,20 +1123,20 @@
     var nameKey = pl.name || pl.id;
     var rpc = getHostRpc();
     if (!rpc) {
-      showToast(isEs ? "Puente nativo no disponible" : "Native bridge unavailable");
+      showToast(t("bridgeUnavailable"));
       return;
     }
     busyPlugins[id] = true;
     renderArm64Cards();
     var ok = rpc.uninstallPlugin(nameKey, function () {
       delete busyPlugins[id];
-      showToast((pl.title || nameKey) + (isEs ? " desinstalado" : " uninstalled"));
+      showToast((pl.title || nameKey) + t("uninstalledSuffix"));
       loadAndRenderArm64Marketplace();
     });
     if (!ok) {
       delete busyPlugins[id];
       renderArm64Cards();
-      showToast(isEs ? "Error al desinstalar" : "Uninstall failed");
+      showToast(t("uninstallErr"));
     }
   }
 
@@ -1044,7 +1168,7 @@
     var cls = document.createElement("button");
     cls.type = "button";
     cls.className = "ce-dlg-close";
-    cls.setAttribute("aria-label", isEs ? "Cerrar" : "Close");
+    cls.setAttribute("aria-label", t("close"));
     cls.innerHTML = SVG.close16;
     cls.onclick = function () { closeDialog(); };
     rightWrap.appendChild(dlgHdrRightEl);
@@ -1104,7 +1228,7 @@
         var safBtn = document.createElement("button");
         safBtn.type = "button";
         safBtn.className = "ce-btn primary";
-        safBtn.textContent = isEs ? "Selector nativo de Android" : "Android System Picker";
+        safBtn.textContent = t("androidPicker");
         safBtn.onclick = function () {
           var launched = rpc.pickDirectory(function (picked) {
             if (picked) {
@@ -1113,7 +1237,7 @@
             }
           });
           if (!launched) {
-            showToast(isEs ? "Selector no disponible" : "Picker unavailable");
+            showToast(t("pickerUnavailable"));
           }
         };
         topRow.appendChild(safBtn);
@@ -1131,6 +1255,7 @@
         var p = document.createElement("button");
         p.type = "button";
         p.className = "ce-btn";
+        p.dir = "ltr";
         p.textContent = q.label;
         p.onclick = function () { loadDir(q.path); };
         quickRow.appendChild(p);
@@ -1140,11 +1265,12 @@
       var pathBar = document.createElement("div");
       pathBar.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid rgba(128,128,128,0.2);border-radius:10px;margin-bottom:8px;";
       var pathLbl = document.createElement("div");
-      pathLbl.style.cssText = "font-family:var(--vscode-editor-font-family);font-size:11.5px;word-break:break-all;flex:1;";
+      pathLbl.dir = "ltr";
+      pathLbl.style.cssText = "font-family:var(--vscode-editor-font-family);font-size:11.5px;word-break:break-all;flex:1;text-align:left;";
       var openHere = document.createElement("button");
       openHere.type = "button";
       openHere.className = "ce-btn primary";
-      openHere.textContent = isEs ? "Usar esta carpeta" : "Use folder";
+      openHere.textContent = t("useFolder");
       openHere.onclick = function () {
         complete(browsePath);
         closeDialog();
@@ -1174,7 +1300,7 @@
           ((data && data.items) || []).forEach(function (d) {
             var row = document.createElement("div");
             row.className = "ce-ws-row";
-            row.innerHTML = SVG.folder14 + '<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escapeHtml(d.name) + "</span>";
+            row.innerHTML = SVG.folder14 + '<span dir="ltr" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:start">' + escapeHtml(d.name) + "</span>";
             row.onclick = function () { loadDir(d.path); };
             dirList.appendChild(row);
           });
@@ -1200,7 +1326,7 @@
       var backBtn = document.createElement("button");
       backBtn.type = "button";
       backBtn.className = "ce-sub-back";
-      backBtn.innerHTML = SVG.back16 + "<span>" + (isEs ? "Atrás" : "Back") + "</span>";
+      backBtn.innerHTML = SVG.back16 + "<span>" + escapeHtml(t("back")) + "</span>";
       backBtn.onclick = function () { closeSubPanelSheet(); };
       subTitleEl = document.createElement("span");
       var spacer = document.createElement("span");
@@ -1216,7 +1342,10 @@
     }
     activeSubPanelId = panelId;
     subTitleEl.textContent = title || "Codex";
-    subFrameEl.src = "/?panel=" + encodeURIComponent(panelId) + "&subpanel=1&theme=" + encodeURIComponent(currentTheme);
+    subFrameEl.src =
+      "/?panel=" + encodeURIComponent(panelId) +
+      "&subpanel=1&theme=" + encodeURIComponent(currentTheme) +
+      "&lang=" + encodeURIComponent(currentLocale);
     if (!subSheetEl.classList.contains("open")) {
       subSheetEl.classList.add("open");
       pushOverlayHistory("subpanel");
@@ -1247,7 +1376,8 @@
     }
     openDialog(title || basename(filePath), function (container, hdrRight) {
       var hint = document.createElement("div");
-      hint.style.cssText = "font-family:var(--vscode-editor-font-family);font-size:11px;opacity:0.65;margin-bottom:8px;word-break:break-all;";
+      hint.dir = "ltr";
+      hint.style.cssText = "font-family:var(--vscode-editor-font-family);font-size:11px;opacity:0.65;margin-bottom:8px;word-break:break-all;text-align:left;";
       hint.textContent = filePath;
       container.appendChild(hint);
 
@@ -1260,17 +1390,17 @@
       var saveBtn = document.createElement("button");
       saveBtn.type = "button";
       saveBtn.className = "ce-btn primary";
-      saveBtn.textContent = isEs ? "Guardar" : "Save";
+      saveBtn.textContent = t("save");
       saveBtn.onclick = function () {
         saveBtn.disabled = true;
         apiPost("/api/fs/write", { path: filePath, content: ta.value }).then(function (r) {
           saveBtn.disabled = false;
           showToast(r && r.ok
-            ? ((isEs ? "Guardado " : "Saved ") + basename(filePath))
-            : (isEs ? "Error al guardar" : "Save failed"));
+            ? (t("savedPrefix") + basename(filePath))
+            : t("saveErr"));
         }).catch(function () {
           saveBtn.disabled = false;
-          showToast(isEs ? "Error al guardar" : "Save failed");
+          showToast(t("saveErr"));
         });
       };
       hdrRight.appendChild(saveBtn);
@@ -1299,8 +1429,7 @@
     }
 
     if (pkt.canSelectFolders && !pkt.canSelectFiles) {
-      // Attachment folder picker ONLY resolves the selected folder path without mutating currentWorkspace
-      openFolderBrowserModal(pkt.title || (isEs ? "Adjuntar carpeta" : "Attach folder"), function (pickedDir) {
+      openFolderBrowserModal(pkt.title || t("attachFolder"), function (pickedDir) {
         if (pickedDir) {
           finish([normalizeWsPath(pickedDir)]);
         } else {
@@ -1333,7 +1462,7 @@
       }
       var validFiles = files.filter(function (f) {
         if (f.size > MAX_ATTACHMENT_BYTES) {
-          showToast(isEs ? ("Archivo mayor de 11 MB: " + f.name) : ("File exceeds 11 MB: " + f.name));
+          showToast(t("fileTooLargePrefix") + f.name);
           return false;
         }
         return true;
@@ -1375,6 +1504,21 @@
   var otaDismissedVer = "";
   var currentOtaState = { type: "idle" };
 
+  var GENERAL_HEADING_SET = {
+    "General": 1,
+    "عام": 1,
+    "العامة": 1,
+    "الإعدادات العامة": 1,
+    "Général": 1,
+    "Allgemein": 1,
+    "Geral": 1,
+    "Generale": 1,
+    "Общие": 1,
+    "一般": 1,
+    "常规": 1,
+    "일반": 1
+  };
+
   function readInitialOtaState() {
     var rpc = getHostRpc();
     if (rpc && typeof rpc.getUpdateState === "function") {
@@ -1387,33 +1531,24 @@
     if (!IS_SUBPANEL) return null;
     var root = document.getElementById("root");
     if (!root) return null;
+
+    var locPath = (window.location.pathname || "") + (window.location.hash || "");
+    var isGeneralRoute = /settings\/(general|general-settings)(?:$|[/?#])/i.test(locPath);
+
     var candidates = root.querySelectorAll("h1, h2, h3, [role='heading'], div, span");
     for (var i = 0; i < candidates.length; i++) {
       var el = candidates[i];
       if (el.children.length > 0) continue;
       var txt = (el.textContent || "").trim();
-      if (txt !== "General") continue;
+      if (!GENERAL_HEADING_SET[txt] && !isGeneralRoute) continue;
       if (el.closest("button, a, nav, aside, [role='tablist'], article, [data-message-author-role], #ce-ota-update-section")) {
         continue;
       }
       var fst = window.getComputedStyle(el);
       if (parseFloat(fst.fontSize || "0") < 17) continue;
 
-      var box = el.parentElement;
-      while (box && box.parentElement && box.parentElement !== root && box.parentElement !== document.body) {
-        var parent = box.parentElement;
-        var pst = window.getComputedStyle(parent);
-        if (pst.display === "flex" && pst.flexDirection === "row") break;
-        if (pst.overflowY === "auto" || pst.overflowY === "scroll") break;
-        box = parent;
-      }
-      if (box) {
-        var bst = window.getComputedStyle(box);
-        if ((bst.overflowY === "auto" || bst.overflowY === "scroll") && box.firstElementChild && box.firstElementChild.id !== "ce-ota-update-section") {
-          return box.firstElementChild;
-        }
-        return box;
-      }
+      var resolved = resolveScrollableSettingsBox(el, root, "ce-ota-update-section");
+      if (resolved) return resolved;
     }
     return null;
   }
@@ -1421,8 +1556,8 @@
   function renderOtaSettingsCard() {
     if (!otaSectionEl) return;
     var st = currentOtaState || { type: "idle" };
-    var t = st.type || "idle";
-    var instVer = st.installedVersion || "26.51120.1-r2";
+    var stateKind = st.type || "idle";
+    var instVer = st.installedVersion || "26.51123.1-r1";
     var remVer = st.version || "";
     var prog = typeof st.progress === "number" ? st.progress : -1;
     var rpc = getHostRpc();
@@ -1440,35 +1575,35 @@
     body.className = "ce-mkt-body";
 
     var statusText = "";
-    if (t === "checking for updates") {
-      statusText = isEs ? "Comprobando GitHub Releases…" : "Checking GitHub Releases…";
-    } else if (t === "downloading" || t === "available for download") {
-      statusText = (isEs ? "Descargando v" : "Downloading v") + remVer + (prog >= 0 ? " (" + prog + "%)…" : "…");
-    } else if (t === "ready" && remVer) {
-      statusText = (isEs ? "Nueva versión v" : "New release v") + remVer + (isEs ? " verificada y lista para instalar" : " verified and ready to install");
+    if (stateKind === "checking for updates") {
+      statusText = t("otaChecking");
+    } else if (stateKind === "downloading" || stateKind === "available for download") {
+      statusText = t("otaDownloadingPrefix") + remVer + (prog >= 0 ? " (" + prog + "%)…" : "…");
+    } else if (stateKind === "ready" && remVer) {
+      statusText = t("otaReadyPrefix") + remVer + t("otaReadySuffix");
     } else {
-      statusText = "v" + instVer + " · ARM64 · " + (isEs ? "Actualizaciones vía GitHub Releases" : "GitHub Releases OTA");
+      statusText = "v" + instVer + " · ARM64 · " + t("otaIdleSuffix");
     }
 
     body.innerHTML =
       '<div class="ce-mkt-name-row"><span class="ce-mkt-name">' +
-      (isEs ? "Actualizaciones de Codex" : "Codex App Updates") +
+      escapeHtml(t("otaTitle")) +
       "</span></div>" +
       '<div class="ce-mkt-desc">' + escapeHtml(statusText) + "</div>";
 
     var right = document.createElement("div");
     right.className = "ce-mkt-right";
 
-    if (t === "checking for updates" || t === "downloading" || t === "available for download") {
+    if (stateKind === "checking for updates" || stateKind === "downloading" || stateKind === "available for download") {
       var sp = document.createElement("span");
       sp.className = "ce-spinner";
       right.appendChild(sp);
-    } else if (t === "ready" && remVer) {
+    } else if (stateKind === "ready" && remVer) {
       var instBtn = document.createElement("button");
       instBtn.type = "button";
       instBtn.className = "ce-btn primary";
       instBtn.style.cssText = "min-height:34px;padding:0 12px;font-size:12px;";
-      instBtn.textContent = (isEs ? "Instalar v" : "Install v") + remVer;
+      instBtn.textContent = t("otaInstallVerPrefix") + remVer;
       instBtn.onclick = function () {
         if (rpc && rpc.applyUpdate) rpc.applyUpdate();
       };
@@ -1478,7 +1613,7 @@
       chkBtn.type = "button";
       chkBtn.className = "ce-btn";
       chkBtn.style.cssText = "min-height:34px;padding:0 12px;font-size:12px;";
-      chkBtn.textContent = isEs ? "Buscar actualizaciones" : "Check for updates";
+      chkBtn.textContent = t("otaCheckBtn");
       chkBtn.onclick = function () {
         if (rpc && rpc.checkForUpdates) rpc.checkForUpdates(true);
       };
@@ -1530,12 +1665,12 @@
     otaBannerEl.innerHTML = "";
     var lbl = document.createElement("span");
     lbl.style.cssText = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
-    lbl.textContent = (isEs ? "Actualización v" : "Update v") + st.version + (isEs ? " lista" : " ready");
+    lbl.textContent = t("otaBannerPrefix") + st.version + t("otaBannerSuffix");
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "ce-btn primary";
     btn.style.cssText = "min-height:28px;padding:0 10px;font-size:12px;border-radius:999px;";
-    btn.textContent = isEs ? "Instalar" : "Install";
+    btn.textContent = t("installBtn");
     btn.onclick = function () {
       var rpc = getHostRpc();
       if (rpc && rpc.applyUpdate) rpc.applyUpdate();
@@ -1614,9 +1749,10 @@
       } else if (pkt.kind === "file" && pkt.filePath) {
         openFileEditorDialog(pkt.filePath, pkt.content, pkt.title);
       } else if (pkt.kind === "diff") {
-        openDialog(pkt.title || (isEs ? "Diferencias" : "Changes"), function (container) {
+        openDialog(pkt.title || t("changesTitle"), function (container) {
           var pre = document.createElement("pre");
-          pre.style.cssText = "margin:0;padding:10px;border-radius:8px;background:rgba(0,0,0,0.25);font-family:var(--vscode-editor-font-family);font-size:11.5px;overflow-x:auto;white-space:pre-wrap;";
+          pre.dir = "ltr";
+          pre.style.cssText = "margin:0;padding:10px;border-radius:8px;background:rgba(0,0,0,0.25);font-family:var(--vscode-editor-font-family);font-size:11.5px;overflow-x:auto;white-space:pre-wrap;text-align:left;";
           pre.textContent = pkt.rightText || "";
           container.appendChild(pre);
         });
@@ -1637,6 +1773,7 @@
   }
 
   function boot() {
+    applyDocumentDirection();
     injectStyles();
     applyResolvedTheme(INITIAL_THEME);
     installHistoryRouteHook();

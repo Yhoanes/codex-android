@@ -2,10 +2,12 @@
 # pkg -- self-written package manager for the tlx environment.
 set -uo pipefail
 
-if [ "${AGY_DISABLE_RUST_BOX:-0}" != "1" ] && [ -x "${PREFIX:-/data/data/com.ce.ide/files/usr}/bin/agy-box" ]; then
-    if "${PREFIX:-/data/data/com.ce.ide/files/usr}/bin/agy-box" --probe >/dev/null 2>&1; then
-        exec "${PREFIX:-/data/data/com.ce.ide/files/usr}/bin/agy-box" pkg "$@"
-    fi
+if [ "${AGY_DISABLE_RUST_BOX:-0}" != "1" ]; then
+    for _bx in "${PREFIX:-/data/data/com.ce.ide/files/usr}/bin/ce-box" "${PREFIX:-/data/data/com.ce.ide/files/usr}/bin/agy-box"; do
+        if [ -x "$_bx" ] && "$_bx" --probe >/dev/null 2>&1; then
+            exec "$_bx" pkg "$@"
+        fi
+    done
 fi
 
 PKG_SELF="$(cd "$(dirname "$0")" && pwd)"

@@ -17,6 +17,9 @@ pub fn setup_bionic_env(prefix: &Path) {
 
     env::set_var("PREFIX", prefix);
     env::set_var("HOME", &files_dir);
+    if env::var_os("CODEX_HOME").is_none() {
+        env::set_var("CODEX_HOME", files_dir.join(".codex"));
+    }
     env::set_var("OPENCODE_CONFIG_DIR", &oc_config);
     env::set_var("ANTIGRAVITY_APP_DATA_DIR", &app_data);
     env::set_var("GIT_CONFIG_NOSYSTEM", "1");
@@ -69,6 +72,12 @@ pub fn exec_named(tool_name: &str, args: &[String]) -> i32 {
     setup_bionic_env(&prefix);
 
     let target = prefix.join("bin").join(tool_name);
+    if let (Ok(cur_exe), Ok(tgt_canon)) = (env::current_exe().and_then(|p| p.canonicalize()), target.canonicalize()) {
+        if cur_exe == tgt_canon {
+            eprintln!("ce-box shim: refusing recursive self-exec on {}", target.display());
+            return 126;
+        }
+    }
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;

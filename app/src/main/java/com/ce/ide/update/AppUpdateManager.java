@@ -89,17 +89,24 @@ public final class AppUpdateManager {
     private volatile boolean pendingInstallAfterPermission = false;
     private volatile WeakReference<WebView> activeWebViewRef = new WeakReference<>(null);
 
-    private static boolean isSpanishLocale() {
+    private static String getLangCode() {
         try {
             String lang = Locale.getDefault().getLanguage();
-            return lang != null && lang.toLowerCase(Locale.ROOT).startsWith("es");
+            return lang != null ? lang.toLowerCase(Locale.ROOT) : "en";
         } catch (Throwable t) {
-            return true;
+            return "en";
         }
     }
 
+    private static String tr(String es, String en, String ar) {
+        String lang = getLangCode();
+        if (lang.startsWith("ar")) return ar;
+        if (lang.startsWith("es")) return es;
+        return en;
+    }
+
     private static String tr(String es, String en) {
-        return isSpanishLocale() ? es : en;
+        return tr(es, en, en);
     }
 
     public static final String EXTRA_OTA_NONCE = "com.ce.ide.extra.OTA_NONCE";
@@ -379,14 +386,15 @@ public final class AppUpdateManager {
         long now = System.currentTimeMillis();
         if (checkInFlight) {
             if (manual) {
-                showToast(tr("Buscando actualizaciones…", "Checking for updates…"));
+                showToast(tr("Buscando actualizaciones…", "Checking for updates…", "جارٍ التحقق من التحديثات…"));
             }
             return;
         }
         if (STATE_READY.equals(stateType) && targetVersion != null && getStagedApkFile(appContext).isFile()) {
             if (manual) {
                 showToast(tr("Actualización v" + targetVersion + " lista para instalar",
-                        "Update v" + targetVersion + " is ready to install"));
+                        "Update v" + targetVersion + " is ready to install",
+                        "التحديث v" + targetVersion + " جاهز للتثبيت"));
             }
             updateState(STATE_READY, targetVersion);
             return;
@@ -421,7 +429,8 @@ public final class AppUpdateManager {
                 updateState(STATE_IDLE, null);
                 if (manual) {
                     showToast(tr("Codex está actualizado (v" + installedVer + ")",
-                            "Codex is up to date (v" + installedVer + ")"));
+                            "Codex is up to date (v" + installedVer + ")",
+                            "تطبيق Codex محدّث (v" + installedVer + ")"));
                 }
                 return;
             }
@@ -431,7 +440,8 @@ public final class AppUpdateManager {
                 updateState(STATE_IDLE, null);
                 if (manual) {
                     showToast(tr("Codex está actualizado (v" + installedVer + ")",
-                            "Codex is up to date (v" + installedVer + ")"));
+                            "Codex is up to date (v" + installedVer + ")",
+                            "تطبيق Codex محدّث (v" + installedVer + ")"));
                 }
                 return;
             }
@@ -441,7 +451,8 @@ public final class AppUpdateManager {
                 updateState(STATE_IDLE, null);
                 if (manual) {
                     showToast(tr("Codex está actualizado (v" + installedVer + ")",
-                            "Codex is up to date (v" + installedVer + ")"));
+                            "Codex is up to date (v" + installedVer + ")",
+                            "تطبيق Codex محدّث (v" + installedVer + ")"));
                 }
                 return;
             }
@@ -957,9 +968,11 @@ public final class AppUpdateManager {
             PendingIntent pi = PendingIntent.getActivity(appContext, UPDATE_NOTIFICATION_ID, tapIntent, piFlags);
 
             String title = tr("Codex v" + version + " listo para instalar",
-                    "Codex v" + version + " ready to install");
+                    "Codex v" + version + " ready to install",
+                    "تحديث Codex v" + version + " جاهز للتثبيت");
             String body = tr("Actualización descargada y verificada. Toca para instalar sin perder tus datos.",
-                    "Update downloaded and verified. Tap to install without losing data.");
+                    "Update downloaded and verified. Tap to install without losing data.",
+                    "تم تنزيل التحديث والتحقق منه. اضغط للتثبيت دون فقدان بياناتك.");
             Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                     ? new Notification.Builder(appContext, UPDATES_CHANNEL_ID)
                     : new Notification.Builder(appContext);

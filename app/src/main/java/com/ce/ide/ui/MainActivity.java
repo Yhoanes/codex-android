@@ -285,6 +285,8 @@ public class MainActivity extends Activity
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        com.ce.ide.ui.webview.LocalAssetServer.setHostLocaleHint(
+                com.ce.ide.core.CoreEnvironment.resolveSystemLocaleTag());
         refreshTheme();
     }
 

@@ -3,7 +3,7 @@
 
 /**
  * Codex for Android — Hardened Native ARM64 Extension Host (`codex-serve.cjs`)
- * Hosts the official OpenAI Codex VS Code Extension (`openai.chatgpt` v26.51111.x)
+ * Hosts the official OpenAI Codex VS Code Extension (`openai.chatgpt` v26.51123.x)
  * with zero Electron overhead, per-boot cryptographic authentication + Host/Origin
  * enforcement, async indexed `webview-bundle.pak` serving, workspace management,
  * and 1-Tap ARM64 MCP Plugins Hub (`~/.codex/config.toml`).
@@ -849,13 +849,39 @@ function readAuthSummary() {
   };
 }
 
-function renderPanelHtml(panel, themeHint, isSubPanelView) {
+function normalizeLocaleTag(raw) {
+  const s = String(raw || "").trim().replace(/_/g, "-");
+  if (!s) return "";
+  const primary = s.split(",")[0].split(";")[0].trim();
+  if (/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(primary)) {
+    return primary;
+  }
+  return "";
+}
+
+function isRtlLocale(localeTag) {
+  return /^(ar|he|iw|fa|ur|ps|sd|ug|yi)(?:-|$)/i.test(String(localeTag || "").trim());
+}
+
+function renderPanelHtml(panel, themeHint, isSubPanelView, localeHint) {
   const panelId = String(panel.id || "sidebar");
   let html = panel.webview.html || "";
   const auth = readAuthSummary();
+  const resolvedLocale =
+    normalizeLocaleTag(localeHint) ||
+    normalizeLocaleTag(typeof shim.getUiLocale === "function" ? shim.getUiLocale() : "") ||
+    "en";
+  if (typeof shim.setUiLocale === "function") {
+    shim.setUiLocale(resolvedLocale);
+  }
+  const textDir = isRtlLocale(resolvedLocale) ? "rtl" : "ltr";
 
   // Strip embedded HTML comment inside <html data-build="<!-- PROD_BUILD_TAG_HERE -->"> BEFORE tag regexes
   html = html.replace(/<!--\s*PROD_BUILD_TAG_HERE\s*-->/g, "prod");
+  html = html.replace(
+    /<meta\s+name="vscode-language"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="vscode-language" content="${resolvedLocale}">`
+  );
 
   // Replace strict VS Code CSP with local loopback + OpenAI asset/auth policy
   html = html.replace(
@@ -874,7 +900,12 @@ function renderPanelHtml(panel, themeHint, isSubPanelView) {
     (auth.authenticated ? " ce-authed" : "") +
     (isSubPanelView ? " ce-subpanel" : "");
 
-  html = html.replace(/<html([^>]*)>/i, `<html$1 data-ce-theme="${resolvedTheme}" data-vscode-theme-kind="${resolvedTheme === "light" ? "vscode-light" : "vscode-dark"}">`);
+  html = html.replace(/<html([^>]*)>/i, (_m, attrs) => {
+    const cleaned = String(attrs || "")
+      .replace(/\s+lang="[^"]*"/gi, "")
+      .replace(/\s+dir="[^"]*"/gi, "");
+    return `<html${cleaned} lang="${resolvedLocale}" dir="${textDir}" data-ce-theme="${resolvedTheme}" data-vscode-theme-kind="${resolvedTheme === "light" ? "vscode-light" : "vscode-dark"}">`;
+  });
   html = html.replace(/<body([^>]*)>/i, `<body$1 class="${bodyClass}">`);
 
   const bootTag = `\n    <script src="/__ce_android_boot.js" defer></script>`;
@@ -887,6 +918,7 @@ function renderPanelHtml(panel, themeHint, isSubPanelView) {
         window.__CE_PANEL_ID__ = PANEL_ID;
         window.__CE_IS_SUBPANEL__ = ${Boolean(isSubPanelView)};
         window.__CE_HOST_THEME__ = ${safeInlineJson(resolvedTheme)};
+        window.__CE_HOST_LOCALE__ = ${safeInlineJson(resolvedLocale)};
         window.__CE_INITIAL_WORKSPACE__ = ${safeInlineJson(canonicalizeAndroidPath(shim.getWorkspaceDirectory()))};
         window.__CE_INITIAL_AUTH__ = ${safeInlineJson(auth)};
         var STATE_KEY = "__ce_vscode_state_" + PANEL_ID;
@@ -1383,6 +1415,9 @@ const server = http.createServer(async (req, res) => {
       const reqPanelId = parsed.searchParams.get("panel") || "sidebar";
       const isSubPanel = parsed.searchParams.get("subpanel") === "1" || reqPanelId !== "sidebar";
       const themeHint = parsed.searchParams.get("theme") || "dark";
+      const localeHint =
+        parsed.searchParams.get("lang") ||
+        String(req.headers["accept-language"] || "");
       let panel = shim.getPanels().get(reqPanelId);
       if (!panel && reqPanelId === "sidebar") {
         panel = await shim.resolvePrimarySidebarView("chatgpt.sidebarView");
@@ -1392,7 +1427,7 @@ const server = http.createServer(async (req, res) => {
         res.end("Panel not found");
         return;
       }
-      const html = renderPanelHtml(panel, themeHint, isSubPanel);
+      const html = renderPanelHtml(panel, themeHint, isSubPanel, localeHint);
       const buf = Buffer.from(html, "utf8");
       res.writeHead(200, {
         "Content-Type": "text/html; charset=utf-8",

@@ -35,10 +35,17 @@ public final class LocalAssetServer {
 
     private static final String TAG = "WebViewHost";
     private static volatile String hostThemeHint = "dark";
+    private static volatile String hostLocaleHint = "en";
 
     public static void setHostThemeHint(String mode) {
         if (mode != null && !mode.isEmpty()) {
             hostThemeHint = mode;
+        }
+    }
+
+    public static void setHostLocaleHint(String localeTag) {
+        if (localeTag != null && !localeTag.trim().isEmpty()) {
+            hostLocaleHint = localeTag.trim();
         }
     }
 
@@ -126,6 +133,9 @@ public final class LocalAssetServer {
             conn.setReadTimeout(5000);
             conn.setInstanceFollowRedirects(false);
             conn.setRequestProperty("Accept", "text/html,application/xhtml+xml");
+            if (hostLocaleHint != null && !hostLocaleHint.isEmpty()) {
+                conn.setRequestProperty("Accept-Language", hostLocaleHint);
+            }
             if (hostAuthToken != null && !hostAuthToken.isEmpty()) {
                 conn.setRequestProperty("X-CE-Token", hostAuthToken);
             }
@@ -147,6 +157,7 @@ public final class LocalAssetServer {
 
             String facadeScript = "\n    <script>(function(){"
                     + "window.__CE_HOST_THEME__=" + JSONObject.quote(hostThemeHint) + ";"
+                    + "window.__CE_HOST_LOCALE__=" + JSONObject.quote(hostLocaleHint) + ";"
                     + tokenInit
                     + "var rn=" + rawBinding + ";"
                     + "var raw=window[rn];"

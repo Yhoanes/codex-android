@@ -37,6 +37,7 @@ public final class CoreEnvironment {
         env.put("CE_PORT", String.valueOf(runtime.getHttpsPort()));
         env.put("CE_AUTH_TOKEN", runtime.getCsrfToken());
         env.put("CE_CODEX_BIN", new File(bin, "codex").getAbsolutePath());
+        env.put("CE_UI_LOCALE", resolveSystemLocaleTag());
 
         File defaultWs = runtime.getDefaultWorkspaceDir();
         if (defaultWs != null && defaultWs.isDirectory()) {
@@ -88,5 +89,23 @@ public final class CoreEnvironment {
         env.put("COLORTERM", "truecolor");
         env.put("LANG", "C.UTF-8");
         env.remove("LD_PRELOAD");
+    }
+
+    public static String resolveSystemLocaleTag() {
+        try {
+            java.util.Locale loc = java.util.Locale.getDefault();
+            if (loc != null) {
+                String tag = loc.toLanguageTag();
+                if (tag != null && !tag.trim().isEmpty() && !"und".equalsIgnoreCase(tag.trim())) {
+                    return tag.trim();
+                }
+                String lang = loc.getLanguage();
+                if (lang != null && !lang.trim().isEmpty()) {
+                    return lang.trim();
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return "en";
     }
 }
