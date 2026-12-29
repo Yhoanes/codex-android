@@ -27,7 +27,29 @@ public final class CoreInstaller {
     private CoreInstaller() {
     }
 
+    static boolean supportsArm64(String[] abis) {
+        if (abis == null) {
+            return false;
+        }
+        for (String abi : abis) {
+            if ("arm64-v8a".equals(abi)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void assertArm64Supported() {
+        String[] abis = android.os.Build.SUPPORTED_ABIS;
+        if (!supportsArm64(abis)) {
+            throw new IllegalStateException(
+                    "Unsupported device architecture: Codex for Android requires a 64-bit ARM64 (arm64-v8a) Android OS. Supported ABIs on this device: "
+                            + java.util.Arrays.toString(abis));
+        }
+    }
+
     public static void installCore(RuntimeManager rm) {
+        assertArm64Supported();
         Context ctx = rm.appContext();
         File runtimeDir = rm.getRuntimeDir();
         String expectedHash = getAssetManifestHash(ctx);
@@ -80,6 +102,14 @@ public final class CoreInstaller {
             writeMarker(rm.getRuntimeDir(), RuntimePaths.RUNTIME_MARKER, expectedHash);
         } else {
             Log.i(TAG, "runtime up to date (manifest hash matched); skipping extract");
+        }
+
+        // Android 14-16 ART Safer DCL aborts with SIGABRT if any dynamically loaded dex is writable.
+        File rishDex = new File(rm.getBinDir(), "rish_shizuku.dex");
+        if (rishDex.isFile()) {
+            rishDex.setReadable(true, false);
+            rishDex.setWritable(false, false);
+            rishDex.setExecutable(false, false);
         }
 
         try {

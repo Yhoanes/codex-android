@@ -3,7 +3,7 @@
 
 /**
  * Codex for Android — Hardened Native ARM64 Extension Host (`codex-serve.cjs`)
- * Hosts the official OpenAI Codex VS Code Extension (`openai.chatgpt` v26.51123.x)
+ * Hosts the official OpenAI Codex VS Code Extension (`openai.chatgpt` v26.51218.x)
  * with zero Electron overhead, per-boot cryptographic authentication + Host/Origin
  * enforcement, async indexed `webview-bundle.pak` serving, workspace management,
  * and 1-Tap ARM64 MCP Plugins Hub (`~/.codex/config.toml`).
@@ -1469,12 +1469,15 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    // Fallback for root-relative webview assets (/assets/*, /images/*, /fonts/*, /audio/*)
+    // Fallback for root-relative webview assets (/assets/*, /images/*, /fonts/*, /audio/*, /apps/*, /service-worker/*, /licenses/*)
     if (
       pathname.startsWith("/assets/") ||
       pathname.startsWith("/images/") ||
       pathname.startsWith("/fonts/") ||
-      pathname.startsWith("/audio/")
+      pathname.startsWith("/audio/") ||
+      pathname.startsWith("/apps/") ||
+      pathname.startsWith("/service-worker/") ||
+      pathname.startsWith("/licenses/")
     ) {
       const rel = decodeURIComponent(pathname.slice(1));
       if (await servePakAsset(req, res, rel)) return;

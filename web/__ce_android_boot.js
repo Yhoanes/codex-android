@@ -1557,7 +1557,7 @@
     if (!otaSectionEl) return;
     var st = currentOtaState || { type: "idle" };
     var stateKind = st.type || "idle";
-    var instVer = st.installedVersion || "26.51123.1-r1";
+    var instVer = st.installedVersion || "26.51218.1-r1";
     var remVer = st.version || "";
     var prog = typeof st.progress === "number" ? st.progress : -1;
     var rpc = getHostRpc();

@@ -6,10 +6,10 @@
 
   <h1 align="center">Codex for Android</h1>
 
-  <p><font color="#7d8590">Standalone <b>OpenAI Codex (<code>v26.51123</code> + CLI <code>0.173.0</code>)</b> agentic IDE &amp; native <b>ARM64 Android</b> APK — created and engineered by <a href="https://github.com/Yhoanes"><b>Yhoanes</b></a> (zero PRoot, zero Electron, zero Termux dependency, zero Gradle).</font></p>
+  <p><font color="#7d8590">Standalone <b>OpenAI Codex (<code>v26.51218</code> + CLI <code>0.180.0</code>)</b> agentic IDE &amp; native <b>ARM64 Android</b> APK — created and engineered by <a href="https://github.com/Yhoanes"><b>Yhoanes</b></a> (zero PRoot, zero Electron, zero Termux dependency, zero Gradle).</font></p>
 
   <p>
-    <code>v26.51123.1-r1</code> &nbsp;&bull;&nbsp;
+    <code>v26.51218.1-r1</code> &nbsp;&bull;&nbsp;
     <code>Android 9.0+ (API 28+)</code> &nbsp;&bull;&nbsp;
     <code>Official Codex Extension UI</code> &nbsp;&bull;&nbsp;
     <code>Direct Kernel execve() ARM64</code> &nbsp;&bull;&nbsp;
@@ -39,7 +39,7 @@
 
 ## Architectural Overview
 
-**Codex for Android (`v26.51123.1-r1`)** brings OpenAI's official **Codex VS Code Extension UI** (`openai.chatgpt` `v26.51123.91003`) paired with the native static ARM64 **`codex` CLI (`0.173.0`)** and **`codex-code-mode-host`** directly to Android phones and tablets as a self-contained standalone APK (`com.ce.ide`).
+**Codex for Android (`v26.51218.1-r1`)** brings OpenAI's official **Codex VS Code Extension UI** (`openai.chatgpt` `v26.51218.102019`) paired with the native static ARM64 **`codex` CLI (`0.180.0`)** and **`codex-code-mode-host`** directly to Android phones and tablets as a self-contained standalone APK (`com.ce.ide`).
 
 Unlike slow `proot-distro` containers, emulated Linux VMs, or remote SSH wrappers, **Codex for Android** executes natively on mobile ARM64 silicon via direct Linux kernel `execve()`: pairing static `aarch64` `codex.elf` + `codex-code-mode-host` engines with a hardened Bionic `Node.js` Extension Host (`codex-serve.cjs` + `vscode-shim.cjs`), an **O(1) byte-indexed asset archive (`webview-bundle.pak`)**, a 10-byte prefix-aligned **Android Bionic Linux userspace** (`/data/user/0/com.ce.ide/files/usr`) powered by **`ce-box`**, an inline mobile workspace selector, and a **1-Tap Native ARM64 MCP Plugins &amp; Skills Marketplace**.
 
@@ -70,9 +70,9 @@ flowchart LR
 
 | Subsystem | Technical Implementation |
 | :--- | :--- |
-| **100% Official OpenAI Codex UI + Multilingual &amp; RTL** | Runs OpenAI's unmodified `v26.51123.91003` `extension.js` and official webview UI with automatic Android system locale synchronization (40+ languages including Spanish, English, and full **Arabic RTL**), ChatGPT OAuth, GitHub Copilot OAuth, API Key sign-in, full **GPT-6.2** (`GPT-6.2 Sol`, `GPT-6.2 Astra`, `GPT-6.1 Sol`, `GPT-6.1 Terra`) &amp; **GPT-5.6** model selection, reasoning effort levels, diff viewer, and multi-thread history. |
-| **Native ARM64 `codex` + `codex-code-mode-host` (`0.173.0`)** | Bundles both static `aarch64-unknown-linux-musl` binaries (`codex.elf` + `codex-code-mode-host` `0.173.0`) with lazy stdio MCP startup, shared MCP connections across threads, and gRPC Code Mode (`exec` JS cells in `~30 ms`) with zero container or socket sandbox conflicts. |
-| **Instant O(1) Asset Serving (`webview-bundle.pak`)** | Packs all `15,424` webview modules into a single byte-indexed archive (`webview-bundle.pak`), eliminating 15k-inode extraction delays on mobile UFS storage and serving assets in `< 2 ms`. |
+| **100% Official OpenAI Codex UI + Multilingual &amp; RTL** | Runs OpenAI's unmodified `v26.51218.102019` `extension.js` + `app-data-worker.js` and official webview UI with automatic Android system locale synchronization (40+ languages including Spanish, English, and full **Arabic RTL**), ChatGPT OAuth, GitHub Copilot OAuth, API Key sign-in, **GPT-6.3 Astra** default model support, `/goal`, `/persistent`, auto-review, reasoning effort levels, diff viewer, and multi-thread history. |
+| **Native ARM64 `codex` + `codex-code-mode-host` (`0.180.0`)** | Bundles both static `aarch64-unknown-linux-musl` binaries (`codex.elf` + `codex-code-mode-host` `0.180.0`) with lazy stdio MCP startup, live MCP task progress, auto-review defaults, shared MCP connections across threads, and gRPC Code Mode (`exec` JS cells in `~30 ms`) with zero container or socket sandbox conflicts. |
+| **Instant O(1) Asset Serving (`webview-bundle.pak`)** | Packs all `18,407` webview modules into a single byte-indexed archive (`webview-bundle.pak`), eliminating 18k-inode extraction delays on mobile UFS storage and serving assets in `< 2 ms`. |
 | **Inline Mobile Workspace Selector** | Native horizontal composer pill (`+  ! Full access | 📁 workspace ▾`) integrated into `[data-composer-leading-controls]` with visual-viewport keyboard tracking, instant folder creation, recent project switching, and Android SAF directory picking. |
 | **Capability-Hardened Loopback Security** | Per-boot 256-bit `CE_AUTH_TOKEN` (`HttpOnly; SameSite=Strict` `ce_auth` cookie + `X-CE-Token` header), `HMAC-SHA256` nonce challenge on `/__ce_health`, strict loopback `Host`/`Origin` verification against DNS rebinding/CSRF, and explicit `403` confinement over `auth.json`, `.netrc`, and signing secrets. |
 | **1-Tap ARM64 MCP Marketplace &amp; Live GitHub OTA** | Install, toggle, or uninstall compiled **Android ARM64 Rust MCP servers** directly inside **Codex Settings &rarr; MCP Servers** with instant live session hot-reload (`config/mcpServer/reload`), paired with SHA-256 certificate-pinned **GitHub Releases OTA updates**. |
@@ -113,7 +113,7 @@ Execute **GPT-6 Astra** sessions directly against local Android storage and inst
 | **PeakCut Pro: Live &amp; AI Clipper** | `v1.0.0` | Hot live stream (`Kick`/`Twitch`/`YouTube`) &amp; VOD AI clipper into 9:16 Shorts/TikToks with active-speaker face tracking, bouncy karaoke captions, and offline `sherpa-onnx` ASR. |
 | **CLI-Anything &amp; CLI-Hub** | `v1.0.0` | Build, refine, and validate stateful agent-native Python Click CLIs from any repository + browse/install `103+` pre-built tools from CLI-Hub. |
 | **ARTEX Security Suite (3 Plugins)** | `v1.0.0` | Authorized Dual-Graph security auditing (`artex-audit`), Sigma/Suricata Blue-Team detection &amp; host triage (`artex-defense`), and non-destructive API/SPA surface recon (`artex-recon`). |
-| **Chrome DevTools MCP** | `v1.10.4` | Headless native ARM64 Chromium automation via Chrome DevTools Protocol (DOM snapshots, network inspection, screenshots, and Core Web Vitals auditing). |
+| **Chrome DevTools MCP** | `v2.0.0` | Native ARM64 Chromium automation via CDP (DOM/network/LCP debugging) + built-in interactive **Live Browser MCP App** panel (`127.0.0.1:9222` real-time view with LAN/localhost access and touch/keyboard takeover). |
 | **Android SDK &amp; CLI + Science Suite** | `v1.3.2` | Official Android architecture, Jetpack Compose &amp; ADB device skills (`android-cli-plugin`), plus scientific computing, bioinformatics &amp; data analysis (`science`). |
 
 ---
@@ -136,6 +136,17 @@ Execute **GPT-6 Astra** sessions directly against local Android storage and inst
 2. Launch **Codex**: on first boot, `CoreInstaller` verifies `manifest.json` SHA-256 digests and unpacks the native ARM64 runtime (`codex.elf`, `codex-code-mode-host`, `node.elf`, `webview-bundle.pak`, and `ce-box` Bionic userspace).
 3. Sign in with your **ChatGPT account**, **GitHub Copilot**, or an **OpenAI API Key**.
 4. **Automatic Releases OTA:** `AppUpdateManager` checks `Yhoanes/codex-android` Releases in the background (or manually via **Codex Settings &rarr; General &rarr; Check for updates**), cryptographically verifies the **RSA-4096 production signing certificate (`SHA-256`)**, and installs updates seamlessly via Shizuku (`pm install -r -d`) or Android's system `PackageInstaller`.
+
+> [!NOTE]
+> **Android 13–17 Installation Troubleshooting (*"App not installed as package appears to be invalid"*):**
+> - **Verify download integrity:** The APK is `~490 MB`; an incomplete or interrupted download triggers a parse/invalid error. Confirm the SHA-256 digest matches `SHA256SUMS.txt` from the release page.
+> - **Remove conflicting installs:** Uninstall any older debug or re-signed build of `com.ce.ide` from **all** user profiles (including Work Profile / Dual Apps / Secure Folder / secondary users) before installing the official signed release.
+> - **Why `targetSdkVersion = 28` is required:** Like official **Termux**, Codex for Android targets `API 28` so Android 10–16+ allows direct kernel `execve()` of compiled ARM64 binaries inside `files/` without SELinux `W^X` blocks. On **Android 17 (API 37)** or strict OEM package installers that block `API 28` sideloading by default, install the unmodified official APK using Google's bypass flag:
+>   ```bash
+>   adb install --bypass-low-target-sdk-block Codex-v26.51218.1-r1.apk
+>   ```
+>   *(Or on-device without a PC using **Shizuku** + [**Install With Options**](https://github.com/zacharee/InstallWithOptions) with **"Bypass Low Target SDK Block"** enabled.)*
+> - **64-bit ARM64 required:** `codex-android` requires a 64-bit `arm64-v8a` Android OS (`32-bit` Android builds are not supported).
 
 ---
 

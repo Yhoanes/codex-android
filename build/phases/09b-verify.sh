@@ -4,6 +4,8 @@
 
 log "[11/11] apksigner verify + payload integrity check"
 run_apksigner verify --min-sdk-version 21 --verbose "$OUT_APK"
+run_apksigner verify --min-sdk-version 33 "$OUT_APK"
+zipalign -c -p 4 "$OUT_APK" || die "APK failed 4-byte zipalign check"
 
 "$PYTHON_BIN" - "$OUT_APK" <<'PY'
 import hashlib, json, sys, tarfile, zipfile
@@ -25,6 +27,7 @@ required = [
     "assets/runtime/host/vscode-shim.cjs",
     "assets/runtime/host/codex-theme.css",
     "assets/runtime/host/extension.js",
+    "assets/runtime/host/app-data-worker.js",
     "assets/runtime/host/webview/index.html",
     "assets/runtime/host/webview-index.json",
     "assets/runtime/certs/ca-certificates.crt",

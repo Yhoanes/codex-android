@@ -78,11 +78,13 @@ def patch_elf(path: str) -> None:
                 return s["vaddr"] + (foff - s["offset"])
         return None
 
-    str_off = data.find(OLD_STR)
-    if str_off == -1:
-        raise RuntimeError(f"{path}: {OLD_STR!r} not found")
-    if data.find(OLD_STR, str_off + 1) != -1:
-        raise RuntimeError(f"{path}: multiple occurrences of {OLD_STR!r}; refusing ambiguous patch")
+    needle = b"\x00" + OLD_STR
+    needle_off = data.find(needle)
+    if needle_off == -1:
+        raise RuntimeError(f"{path}: standalone NUL-delimited {OLD_STR!r} not found")
+    if data.find(needle, needle_off + 1) != -1:
+        raise RuntimeError(f"{path}: multiple standalone occurrences of {OLD_STR!r}; refusing ambiguous patch")
+    str_off = needle_off + 1
 
     target_va = off_to_va(str_off)
     if target_va is None:

@@ -7,20 +7,181 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ChatGPT</title>
-    <style>@layer properties,theme,base,components,utilities;:root{--startup-background:transparent;--startup-logo-shimmer-base:#0000003d;--startup-logo-shimmer-peak:#ffffff7a;--startup-logo-shimmer-soft:#ffffff0a;--startup-logo-shimmer-tail:#ffffff14}:root[data-theme=dark]{--startup-logo-shimmer-base:#ffffffad}@media (prefers-color-scheme:dark){:root:not([data-theme]){--startup-logo-shimmer-base:#ffffffad}}html,body{width:100%;height:100%;margin:0}:root:not([data-codex-window-type=electron]),:root:not([data-codex-window-type=electron]) body{background:var(--startup-background)}:root:not([data-codex-window-type=electron]) #startup-logo-shape path{transform:scale(.0476191)}body{--removed-body-scroll-bar-size:0px;outline:none}#root{width:100%;height:100%}.startup-loader{background:var(--startup-background);-webkit-app-region:drag;justify-content:center;align-items:center;width:100%;height:100%;display:flex}:root[data-codex-window-type=electron][data-codex-os=darwin]{--startup-default-sidebar-fill:#ffffffa6;--startup-default-window-fill:#f6f6f6d9}:root[data-codex-window-type=electron][data-codex-os=darwin][data-theme=dark]{--startup-default-sidebar-fill:#181818a6;--startup-default-window-fill:#282828cc}:root[data-codex-window-type=electron][data-codex-os=darwin][data-appearance-preset] .startup-loader{--startup-sidebar-fill:var(--app-shell-sidebar-docked-background);--startup-window-fill:var(--app-shell-page-window-fill)}:root[data-codex-window-type=electron][data-codex-os=darwin] .startup-loader:not(.desktop-switch-loader){background-color:var(--startup-window-fill,var(--startup-default-window-fill));isolation:isolate}:root[data-codex-window-type=electron][data-codex-os=darwin] .startup-loader:not(.desktop-switch-loader):before{content:"";z-index:-1;background-color:var(--startup-sidebar-fill,var(--startup-default-sidebar-fill));position:absolute;inset:0}#root.startup-page-reveal{z-index:1;position:relative}body>.startup-loader{position:fixed;inset:0}.startup-loader__status{text-align:center;white-space:pre-line;font:menu;color:canvastext;position:absolute;top:calc(50% + 2.5rem)}body[data-desktop-starting]>.startup-loader{z-index:1}body[data-desktop-starting]>:not(.startup-loader){opacity:0;pointer-events:none}.startup-loader__logo{background:var(--startup-logo-shimmer-base);clip-path:url(#startup-logo-shape);width:56px;height:56px;position:relative}.startup-loader__logo:after{content:"";inset-block:0;background-image:linear-gradient(112deg, transparent 22%, var(--startup-logo-shimmer-soft) 38%, var(--startup-logo-shimmer-peak) 49%, var(--startup-logo-shimmer-tail) 56%, transparent 74%);width:220%;animation:2.2s cubic-bezier(.4,0,.2,1) infinite startup-openai-blossom-shimmer;position:absolute;left:0;transform:translate(-76.3636%)}:root[data-startup-reduced-motion=on] .startup-loader__logo:after{animation:none}@media (prefers-reduced-motion:reduce){:root:not([data-startup-reduced-motion=off]) .startup-loader__logo:after{animation:none}}@keyframes startup-openai-blossom-shimmer{0%{transform:translate(-76.3636%)}to{transform:translate(57.2727%)}}</style>
-    <script type="module" crossorigin src="./assets/index-4d68d0479c48.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-428824ca0286.js">
-    <link rel="modulepreload" crossorigin href="./assets/app-initial-7b25c30b1288.js">
-    <link rel="modulepreload" crossorigin href="./assets/app-initial-9ea7816ca94e.js">
-    <link rel="modulepreload" crossorigin href="./assets/app-initial-c91d744513d3.js">
-    <link rel="modulepreload" crossorigin href="./assets/app-initial-785e0b93ac53.js">
-    <link rel="modulepreload" crossorigin href="./assets/app-initial-ff0144de356c.js">
-    <link rel="modulepreload" crossorigin href="./assets/function-bind-context-d644fdf898e8.js">
-    <link rel="stylesheet" crossorigin href="./assets/c33752c5468c.css">
-    <link rel="stylesheet" crossorigin href="./assets/49150e6a0951.css">
-    <link rel="stylesheet" crossorigin href="./assets/96b0a1dc0b00.css">
-    <link rel="stylesheet" crossorigin href="./assets/3c1d36cef5d3.css">
-    <link rel="stylesheet" crossorigin href="./assets/bb64a69905de.css">
+    <style>
+      /* Dependency CSS can load before app.css, so establish Tailwind's layer order here. */
+      @layer properties, theme, base, components, utilities;
+
+      :root {
+        --startup-background: transparent;
+        --startup-logo-shimmer-base: rgb(0 0 0 / 0.24);
+        --startup-logo-shimmer-peak: rgb(255 255 255 / 0.48);
+        --startup-logo-shimmer-soft: rgb(255 255 255 / 0.04);
+        --startup-logo-shimmer-tail: rgb(255 255 255 / 0.08);
+
+      }
+
+      :root[data-theme="dark"] {
+        --startup-logo-shimmer-base: rgb(255 255 255 / 0.68);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme]) {
+          --startup-logo-shimmer-base: rgb(255 255 255 / 0.68);
+        }
+      }
+
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* The extension also ships this document. Keep its host background and icon alignment. */
+      :root:not([data-codex-window-type="electron"]),
+      :root:not([data-codex-window-type="electron"]) body {
+        background: var(--startup-background);
+      }
+
+      :root:not([data-codex-window-type="electron"]) #startup-logo-shape path {
+        transform: scale(0.047619047619);
+      }
+
+      body {
+        /* Match the scroll lock's inline stylesheet before the first dialog opens.
+           Changing the inherited gap can restyle the entire transcript. */
+        --removed-body-scroll-bar-size: 0px;
+        outline: none;
+      }
+
+      #root {
+        width: 100%;
+        height: 100%;
+      }
+
+      .startup-loader {
+        display: flex;
+        width: 100%;
+        height: 100%;
+        align-items: center;
+        justify-content: center;
+        background: var(--startup-background);
+        -webkit-app-region: drag;
+      }
+
+      /* Bootstrap the two docked sidebar layers before the app theme loads. */
+      :root[data-codex-window-type="electron"][data-codex-os="darwin"] {
+        --startup-default-sidebar-fill: rgb(255 255 255 / 65%);
+        --startup-default-window-fill: rgb(246 246 246 / 85%);
+      }
+
+      :root[data-codex-window-type="electron"][data-codex-os="darwin"][data-theme="dark"] {
+        --startup-default-sidebar-fill: rgb(24 24 24 / 65%);
+        --startup-default-window-fill: rgb(40 40 40 / 80%);
+      }
+
+      :root[data-codex-window-type="electron"][data-codex-os="darwin"][data-appearance-preset] .startup-loader {
+        --startup-sidebar-fill: var(--app-shell-sidebar-docked-background);
+        --startup-window-fill: var(--app-shell-page-window-fill);
+      }
+
+      :root[data-codex-window-type="electron"][data-codex-os="darwin"] .startup-loader:not(.desktop-switch-loader) {
+        background-color: var(--startup-window-fill, var(--startup-default-window-fill));
+        isolation: isolate;
+      }
+
+      :root[data-codex-window-type="electron"][data-codex-os="darwin"] .startup-loader:not(.desktop-switch-loader)::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background-color: var(--startup-sidebar-fill, var(--startup-default-sidebar-fill));
+      }
+
+      #root.startup-page-reveal {
+        position: relative;
+        z-index: 1;
+      }
+
+      body > .startup-loader {
+        position: fixed;
+        inset: 0;
+      }
+
+      .startup-loader__status {
+        position: absolute;
+        top: calc(50% + 2.5rem);
+        text-align: center;
+        white-space: pre-line;
+        font: menu;
+        color: CanvasText;
+      }
+
+      /* The committed editor can take focus before its first visible frame.
+         Keep the blossom as the top hit target until that frame starts. */
+      body[data-desktop-starting] > .startup-loader {
+        z-index: 1;
+      }
+
+      /* Keep route chrome and body portals laid out but unpainted until the handoff. */
+      body[data-desktop-starting] > :not(.startup-loader) {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .startup-loader__logo {
+        position: relative;
+        width: 56px;
+        height: 56px;
+        background: var(--startup-logo-shimmer-base);
+        clip-path: url("#startup-logo-shape");
+      }
+
+      .startup-loader__logo::after {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        left: 0;
+        width: 220%;
+        background-image: linear-gradient(
+          112deg,
+          transparent 22%,
+          var(--startup-logo-shimmer-soft) 38%,
+          var(--startup-logo-shimmer-peak) 49%,
+          var(--startup-logo-shimmer-tail) 56%,
+          transparent 74%
+        );
+        transform: translateX(calc(-168% / 2.2));
+        animation: startup-openai-blossom-shimmer 2200ms
+          cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      }
+
+      /* While the window is hidden, shimmer frames go undrawn. After four,
+         Chromium's display compositor (Viz) can limit BeginFrame to once a second.
+         That delays the two requestAnimationFrame callbacks we wait for to show the window.
+         https://github.com/chromium/chromium/blob/158.0.8127.89/components/viz/service/frame_sinks/compositor_frame_sink_support.h#L82-L86 */
+      :root[data-codex-window-type="electron"] #root [data-startup-surface]::after,
+      :root[data-startup-reduced-motion="on"] .startup-loader__logo::after {
+        animation: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        :root:not([data-startup-reduced-motion="off"]) .startup-loader__logo::after {
+          animation: none;
+        }
+      }
+
+      /* Move the 220%-wide gradient between its original background positions. */
+      @keyframes startup-openai-blossom-shimmer {
+        0% {
+          transform: translateX(calc(-168% / 2.2));
+        }
+
+        100% {
+          transform: translateX(calc(126% / 2.2));
+        }
+      }
+    </style>
   </head>
   <body tabindex="0" style="outline: none">
     <span data-radix-focus-start="" style="display: contents"></span>
@@ -37,9 +198,10 @@
             </clipPath>
           </defs>
         </svg>
-        <div class="startup-loader__logo" aria-hidden="true"></div>
+        <div class="startup-loader__logo" data-startup-surface aria-hidden="true"></div>
         <span class="startup-loader__status" role="status" hidden></span>
       </div>
     </div>
-  </body>
+    
+  <script type="module" src="./assets/883398.ea23aa2318.js"></script><script type="module" src="./assets/313380.c4e33235ba.js"></script><script type="module" src="./assets/860612.f3f8c0f0f4.js"></script><script type="module" src="./assets/615342.52732fcf05.js"></script><script type="module" src="./assets/977807.34de891029.js"></script><script type="module" src="./assets/595101.2901cd94ab.js"></script><script type="module" src="./assets/755549.08abb4f4f8.js"></script><script type="module" src="./assets/550727.784fc1384c.js"></script><script type="module" src="./assets/523074.6261e061f4.js"></script><script type="module" src="./assets/9870.1f20f75020.js"></script><script type="module" src="./assets/808585.ee4bd23665.js"></script><script type="module" src="./assets/771365.f76668216a.js"></script><script type="module" src="./assets/348410.6452cb80f0.js"></script></body>
 </html>

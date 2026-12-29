@@ -15,6 +15,7 @@ check_tools() {
 
     [ -f "$HOST_SRC_DIR/codex-serve.cjs" ]     || die "Codex host server not found: $HOST_SRC_DIR/codex-serve.cjs"
     [ -f "$HOST_SRC_DIR/extension.js" ]        || die "Official OpenAI extension.js not found: $HOST_SRC_DIR/extension.js"
+    [ -f "$HOST_SRC_DIR/app-data-worker.js" ]  || die "Official OpenAI app-data-worker.js not found: $HOST_SRC_DIR/app-data-worker.js"
     [ -f "$HOST_SRC_DIR/webview/index.html" ]  || die "Official OpenAI webview/index.html not found: $HOST_SRC_DIR/webview/index.html"
     [ -f "$HOST_SRC_DIR/webview-index.json" ]  || die "webview-index.json not found: $HOST_SRC_DIR/webview-index.json"
     [ -d "$SKILLS_SRC_DIR" ]                   || die "Bundled skills directory not found: $SKILLS_SRC_DIR"

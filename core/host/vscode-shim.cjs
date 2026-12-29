@@ -2,7 +2,7 @@
 
 /**
  * Codex for Android — Pure Node.js `vscode` API Shim
- * Tailored specifically to the official OpenAI Codex VS Code Extension (`openai.chatgpt` v26.51123.x)
+ * Tailored specifically to the official OpenAI Codex VS Code Extension (`openai.chatgpt` v26.51218.x)
  * running standalone on native Android ARM64 without Electron or code-server.
  */
 
@@ -28,7 +28,7 @@ function createVSCodeShim(hostOpts) {
 
   fs.mkdirSync(storageDir, { recursive: true });
 
-  let packageJSON = { name: "chatgpt", publisher: "openai", version: "26.51111.21308" };
+  let packageJSON = { name: "chatgpt", publisher: "openai", version: "26.51218.102019" };
   try {
     const pkgFile = path.join(extensionPath, "package.json");
     if (fs.existsSync(pkgFile)) {

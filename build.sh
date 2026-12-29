@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# build.sh - Codex for Android (v26.51123.1-r1) Gradle-free APK build orchestrator.
+# build.sh - Codex for Android (v26.51218.1-r1) Gradle-free APK build orchestrator.
 #
 # Flags:
 #   --dev           -> build side-by-side Dev edition (com.ce.dev, Codex Dev, port 45198)
