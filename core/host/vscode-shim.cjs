@@ -633,6 +633,76 @@ function createVSCodeShim(hostOpts) {
     return doc;
   }
 
+  const MAX_PREVIEW_TEXT_BYTES = 512 * 1024;
+  const MAX_OPEN_DOC_BYTES = 2 * 1024 * 1024;
+  const IMAGE_PREVIEW_EXTS = new Set([
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico", ".avif",
+  ]);
+  const BINARY_FILE_EXTS = new Set([
+    ...IMAGE_PREVIEW_EXTS,
+    ".zip", ".tar", ".gz", ".tgz", ".bz2", ".xz", ".zst", ".7z", ".rar",
+    ".apk", ".aab", ".jar", ".war", ".ear",
+    ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".odt", ".ods", ".odp",
+    ".mp3", ".wav", ".ogg", ".flac", ".m4a", ".aac",
+    ".mp4", ".webm", ".mkv", ".mov", ".avi",
+    ".wasm", ".so", ".o", ".a", ".elf", ".bin", ".dat", ".exe", ".dll", ".dylib",
+    ".dmg", ".iso", ".img", ".deb", ".rpm", ".msi",
+    ".db", ".sqlite", ".sqlite3",
+    ".ttf", ".otf", ".woff", ".woff2", ".eot",
+    ".psd", ".ai", ".sketch", ".fig",
+    ".glb", ".gltf", ".fbx", ".blend",
+    ".pyc", ".pyo", ".class", ".dex", ".pak",
+    ".p12", ".pfx", ".jks", ".keystore", ".der",
+    ".icns", ".cur", ".tiff", ".tif", ".heic", ".heif", ".raw",
+  ]);
+
+  function sniffBufferIsBinary(buf, len) {
+    if (!buf || len <= 0) return false;
+    let ctrl = 0;
+    for (let i = 0; i < len; i++) {
+      const b = buf[i];
+      if (b === 0) return true;
+      if (b < 0x09 || (b > 0x0d && b < 0x20)) ctrl++;
+    }
+    return (ctrl / len) > 0.15;
+  }
+
+  async function sniffFileHeadIsBinary(fsPath, maxBytes = 8192) {
+    let fh = null;
+    try {
+      fh = await fsp.open(fsPath, "r");
+      const buf = Buffer.allocUnsafe(maxBytes);
+      const { bytesRead } = await fh.read(buf, 0, maxBytes, 0);
+      return sniffBufferIsBinary(buf, bytesRead);
+    } finally {
+      if (fh) {
+        await fh.close().catch(() => {});
+      }
+    }
+  }
+
+  async function inspectFileForPreview(fsPath) {
+    let st;
+    try {
+      st = await fsp.stat(fsPath);
+    } catch (_) {
+      return null;
+    }
+    if (!st.isFile()) return null;
+    const ext = path.extname(fsPath).toLowerCase();
+    if (IMAGE_PREVIEW_EXTS.has(ext)) {
+      return { size: st.size, ext, isImage: true, isBinary: true, isTooLarge: false };
+    }
+    if (BINARY_FILE_EXTS.has(ext)) {
+      return { size: st.size, ext, isImage: false, isBinary: true, isTooLarge: false };
+    }
+    const isTooLarge = st.size > MAX_PREVIEW_TEXT_BYTES;
+    const isBinary = st.size > 0
+      ? await sniffFileHeadIsBinary(fsPath, Math.min(st.size, 8192)).catch(() => false)
+      : false;
+    return { size: st.size, ext, isImage: false, isBinary, isTooLarge };
+  }
+
   async function readUriContent(uri) {
     if (!uri) return "";
     const u = typeof uri === "string" ? Uri.parse(uri) : uri;
@@ -813,13 +883,31 @@ function createVSCodeShim(hostOpts) {
         ? Uri.file(uriOrFileName)
         : (uriOrFileName instanceof Uri ? uriOrFileName : Uri.file(String(uriOrFileName?.path || "")));
       const key = uri.toString();
+      const meta = (uri.scheme === "file" && uri.fsPath)
+        ? await inspectFileForPreview(uri.fsPath)
+        : null;
+      if (meta && (meta.isBinary || meta.isImage || meta.size > MAX_OPEN_DOC_BYTES)) {
+        if (openDocuments.has(key)) {
+          const existing = openDocuments.get(key);
+          existing._updateText("");
+          existing._ceFileMeta = meta;
+          return existing;
+        }
+        const doc = createTextDocument(uri, "");
+        doc._ceFileMeta = meta;
+        openDocuments.set(key, doc);
+        docOpenEmitter.fire(doc);
+        return doc;
+      }
       const txt = await readUriContent(uri).catch(() => "");
       if (openDocuments.has(key)) {
         const existing = openDocuments.get(key);
         existing._updateText(txt);
+        existing._ceFileMeta = meta;
         return existing;
       }
       const doc = createTextDocument(uri, txt);
+      doc._ceFileMeta = meta;
       openDocuments.set(key, doc);
       docOpenEmitter.fire(doc);
       return doc;
@@ -1212,15 +1300,7 @@ function createVSCodeShim(hostOpts) {
     },
 
     async showTextDocument(docOrUri) {
-      const doc = docOrUri && docOrUri.getText ? docOrUri : await workspace.openTextDocument(docOrUri);
-      onOpenPreview({
-        kind: "file",
-        title: path.basename(doc.uri.path || "File"),
-        filePath: doc.uri.fsPath || doc.uri.path || "",
-        content: doc.getText(),
-        languageId: doc.languageId,
-      });
-      return {
+      const makeEditorStub = (doc) => ({
         document: doc,
         selection: new Selection(0, 0, 0, 0),
         selections: [new Selection(0, 0, 0, 0)],
@@ -1232,7 +1312,48 @@ function createVSCodeShim(hostOpts) {
         revealRange: () => {},
         show: () => {},
         hide: () => {},
-      };
+      });
+
+      const isDoc = Boolean(docOrUri && docOrUri.getText);
+      const targetUri = isDoc
+        ? docOrUri.uri
+        : (typeof docOrUri === "string"
+          ? Uri.file(docOrUri)
+          : (docOrUri instanceof Uri ? docOrUri : Uri.file(String(docOrUri?.path || ""))));
+
+      let meta = isDoc ? (docOrUri._ceFileMeta || null) : null;
+      if (!meta && targetUri && targetUri.scheme === "file" && targetUri.fsPath) {
+        meta = await inspectFileForPreview(targetUri.fsPath);
+      }
+
+      if (meta && (meta.isBinary || meta.isImage || meta.isTooLarge)) {
+        const fsPath = (targetUri && (targetUri.fsPath || targetUri.path)) || "";
+        onOpenPreview({
+          kind: "file",
+          title: path.basename(fsPath || "File"),
+          filePath: fsPath,
+          size: meta.size,
+          ext: meta.ext,
+          isBinary: meta.isBinary,
+          isImage: meta.isImage,
+          isTooLarge: meta.isTooLarge,
+        });
+        const stubDoc = isDoc ? docOrUri : createTextDocument(targetUri, "");
+        return makeEditorStub(stubDoc);
+      }
+
+      const doc = isDoc ? docOrUri : await workspace.openTextDocument(targetUri);
+      const finalMeta = meta || doc._ceFileMeta || null;
+      const fsPath = doc.uri.fsPath || doc.uri.path || "";
+      onOpenPreview({
+        kind: "file",
+        title: path.basename(doc.uri.path || "File"),
+        filePath: fsPath,
+        content: doc.getText(),
+        languageId: doc.languageId,
+        ...(finalMeta ? { size: finalMeta.size, ext: finalMeta.ext } : {}),
+      });
+      return makeEditorStub(doc);
     },
 
     async showInformationMessage(message) {

@@ -1274,6 +1274,8 @@ const MIME_TYPES = {
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
   ".gif": "image/gif",
+  ".bmp": "image/bmp",
+  ".avif": "image/avif",
   ".ico": "image/x-icon",
   ".woff2": "font/woff2",
   ".woff": "font/woff",
@@ -1281,8 +1283,32 @@ const MIME_TYPES = {
   ".wasm": "application/wasm",
   ".mp3": "audio/mpeg",
   ".wav": "audio/wav",
+  ".ogg": "audio/ogg",
+  ".flac": "audio/flac",
+  ".m4a": "audio/mp4",
   ".mp4": "video/mp4",
   ".webm": "video/webm",
+  ".mkv": "video/x-matroska",
+  ".mov": "video/quicktime",
+  ".zip": "application/zip",
+  ".gz": "application/gzip",
+  ".tgz": "application/gzip",
+  ".tar": "application/x-tar",
+  ".7z": "application/x-7z-compressed",
+  ".rar": "application/vnd.rar",
+  ".bz2": "application/x-bzip2",
+  ".xz": "application/x-xz",
+  ".zst": "application/zstd",
+  ".pdf": "application/pdf",
+  ".apk": "application/vnd.android.package-archive",
+  ".jar": "application/java-archive",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  ".csv": "text/csv; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
+  ".log": "text/plain; charset=utf-8",
+  ".md": "text/plain; charset=utf-8",
 };
 
 const SAFE_INLINE_RAW_EXTS = new Set([
@@ -1355,6 +1381,89 @@ async function serveStaticFileAsync(res, filePath, cacheImmutable = false, extra
   } catch (_) {
     return false;
   }
+}
+
+const MAX_READ_TEXT_BYTES = 512 * 1024;
+
+function sniffBufferIsBinary(buf, len) {
+  if (!buf || len <= 0) return false;
+  let ctrl = 0;
+  for (let i = 0; i < len; i++) {
+    const b = buf[i];
+    if (b === 0) return true;
+    if (b < 0x09 || (b > 0x0d && b < 0x20)) ctrl++;
+  }
+  return (ctrl / len) > 0.15;
+}
+
+async function sniffFileHeadIsBinary(filePath, maxBytes = 8192) {
+  let fh = null;
+  try {
+    fh = await fsp.open(filePath, "r");
+    const buf = Buffer.allocUnsafe(maxBytes);
+    const { bytesRead } = await fh.read(buf, 0, maxBytes, 0);
+    return sniffBufferIsBinary(buf, bytesRead);
+  } finally {
+    if (fh) {
+      await fh.close().catch(() => {});
+    }
+  }
+}
+
+function buildAttachmentDisposition(filePath) {
+  const base = path.basename(String(filePath || "")) || "download";
+  const asciiBase = base.replace(/[^\x20-\x7e]/g, "_").replace(/["\\\r\n;]/g, "_").trim() || "download";
+  const utf8Base = encodeURIComponent(base);
+  return `attachment; filename="${asciiBase}"; filename*=UTF-8''${utf8Base}`;
+}
+
+async function streamStaticFileAsync(res, filePath, cacheImmutable = false, extraHeaders = null) {
+  let st;
+  try {
+    st = await fsp.stat(filePath);
+  } catch (_) {
+    return false;
+  }
+  if (!st.isFile()) return false;
+  const ext = path.extname(filePath).toLowerCase();
+  const headers = {
+    "Content-Type": MIME_TYPES[ext] || "application/octet-stream",
+    "Content-Length": st.size,
+    "Cache-Control": cacheImmutable ? "public, max-age=31536000, immutable" : "no-cache",
+    "X-Content-Type-Options": "nosniff",
+    ...(extraHeaders || {}),
+  };
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+    const rs = fs.createReadStream(filePath);
+    rs.once("open", () => {
+      if (res.destroyed) {
+        rs.destroy();
+        finish(true);
+        return;
+      }
+      res.writeHead(200, headers);
+      rs.pipe(res);
+    });
+    rs.once("error", () => {
+      if (!res.headersSent) {
+        finish(false);
+      } else {
+        res.destroy();
+        finish(true);
+      }
+    });
+    res.once("close", () => {
+      rs.destroy();
+      finish(true);
+    });
+    res.once("finish", () => finish(true));
+  });
 }
 
 const NORM_EXT_DIR = path.resolve(EXTENSION_DIR);
@@ -1554,17 +1663,37 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       const ext = path.extname(target).toLowerCase();
+      const forceDownload = parsed.searchParams.get("download") === "1";
       const extraHeaders = {
         "Content-Security-Policy": "sandbox",
       };
-      if (!SAFE_INLINE_RAW_EXTS.has(ext)) {
-        const safeBase = path.basename(target).replace(/["\r\n]/g, "_");
-        extraHeaders["Content-Disposition"] = `attachment; filename="${safeBase}"`;
+      if (forceDownload || !SAFE_INLINE_RAW_EXTS.has(ext)) {
+        extraHeaders["Content-Disposition"] = buildAttachmentDisposition(target);
       }
-      if (await serveStaticFileAsync(res, target, false, extraHeaders)) return;
+      if (await streamStaticFileAsync(res, target, false, extraHeaders)) return;
       res.writeHead(404);
       res.end("Not found");
       return;
+    }
+
+    if (pathname === "/api/fs/stat" && req.method === "GET") {
+      const target = canonicalizeExplicitPath(parsed.searchParams.get("path") || "");
+      if (!target) return sendJson(res, 400, { ok: false, error: "Missing path" });
+      if (isProtectedSecretPath(target)) return sendJson(res, 403, { ok: false, error: "Forbidden path" });
+      let st;
+      try {
+        st = await fsp.stat(target);
+      } catch (_) {
+        return sendJson(res, 404, { ok: false, error: "File not found" });
+      }
+      return sendJson(res, 200, {
+        ok: true,
+        path: target,
+        name: path.basename(target),
+        ext: path.extname(target).toLowerCase(),
+        size: st.size,
+        isFile: st.isFile(),
+      });
     }
 
     if (pathname === "/api/fs/read" && req.method === "GET") {
@@ -1578,9 +1707,15 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 404, { ok: false, error: "File not found" });
       }
       if (!st.isFile()) return sendJson(res, 404, { ok: false, error: "Not a file" });
-      if (st.size > 2 * 1024 * 1024) return sendJson(res, 413, { ok: false, error: "File larger than 2 MB" });
+      const ext = path.extname(target).toLowerCase();
+      if (st.size > MAX_READ_TEXT_BYTES) {
+        return sendJson(res, 200, { ok: false, tooLarge: true, size: st.size, ext });
+      }
+      if (st.size > 0 && (await sniffFileHeadIsBinary(target, Math.min(st.size, 8192)).catch(() => false))) {
+        return sendJson(res, 200, { ok: false, binary: true, size: st.size, ext });
+      }
       const content = await fsp.readFile(target, "utf8");
-      return sendJson(res, 200, { ok: true, path: target, content });
+      return sendJson(res, 200, { ok: true, path: target, content, size: st.size, ext });
     }
 
     if (pathname === "/api/fs/write" && req.method === "POST") {

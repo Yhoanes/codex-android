@@ -3,6 +3,8 @@ package com.ce.ide.ui.download;
 import android.Manifest;
 import android.app.Activity;
 import android.app.DownloadManager;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.media.MediaScannerConnection;
@@ -11,6 +13,7 @@ import android.os.Build;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.MediaStore;
 import android.util.Base64;
 import android.util.Log;
 import android.webkit.CookieManager;
@@ -22,19 +25,23 @@ import com.ce.ide.core.CoreRuntimeState;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLDecoder;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Handles file downloads initiated from the WebView with runtime storage permission checks,
- * one-time blob capability tokens, canonical Downloads path confinement, and ES/EN messages.
+ * one-time blob capability tokens, canonical Downloads path confinement, and ES/EN/AR messages.
  */
 public final class FileDownloader {
 
@@ -42,18 +49,28 @@ public final class FileDownloader {
     public static final int REQUEST_STORAGE_DOWNLOAD = 2001;
     private static final Set<String> PENDING_BLOB_TOKENS =
             Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
+    private static final Pattern UTF8_FILENAME_PATTERN =
+            Pattern.compile("filename\\*\\s*=\\s*UTF-8''([^;\\r\\n]+)", Pattern.CASE_INSENSITIVE);
 
-    private static boolean isEs() {
+    private static String getLang() {
         try {
             String lang = Locale.getDefault().getLanguage();
-            return lang != null && lang.toLowerCase(Locale.ROOT).startsWith("es");
+            return lang != null ? lang.toLowerCase(Locale.ROOT) : "en";
         } catch (Throwable t) {
-            return true;
+            return "en";
         }
     }
 
     private static String tr(String es, String en) {
-        return isEs() ? es : en;
+        return getLang().startsWith("es") ? es : en;
+    }
+
+    private static String tr(String es, String en, String ar) {
+        String lang = getLang();
+        if (lang.startsWith("ar")) {
+            return ar;
+        }
+        return lang.startsWith("es") ? es : en;
     }
 
     public static boolean consumeBlobToken(String token) {
@@ -70,6 +87,30 @@ public final class FileDownloader {
             return "download_" + System.currentTimeMillis();
         }
         return base;
+    }
+
+    private static String resolveDownloadFilename(String fileUrl, String contentDisposition,
+                                                  String mimeType, String suggestedFilename) {
+        if (suggestedFilename != null && !suggestedFilename.trim().isEmpty()) {
+            return sanitizeDownloadName(suggestedFilename);
+        }
+        if (contentDisposition != null && !contentDisposition.isEmpty()) {
+            Matcher m = UTF8_FILENAME_PATTERN.matcher(contentDisposition);
+            if (m.find()) {
+                String encoded = m.group(1).trim();
+                if (encoded.length() >= 2 && encoded.startsWith("\"") && encoded.endsWith("\"")) {
+                    encoded = encoded.substring(1, encoded.length() - 1);
+                }
+                try {
+                    String decoded = URLDecoder.decode(encoded, "UTF-8");
+                    if (decoded != null && !decoded.trim().isEmpty()) {
+                        return sanitizeDownloadName(decoded);
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        return sanitizeDownloadName(URLUtil.guessFileName(fileUrl, contentDisposition, mimeType));
     }
 
     private static File safeTargetInDownloads(File downloadsDir, String rawName) throws Exception {
@@ -90,15 +131,23 @@ public final class FileDownloader {
         public final String mimeType;
         public final long contentLength;
         public final String base64Data;
+        public final String suggestedFilename;
 
         public DownloadTask(String url, String userAgent, String contentDisposition,
                             String mimeType, long contentLength, String base64Data) {
+            this(url, userAgent, contentDisposition, mimeType, contentLength, base64Data, null);
+        }
+
+        public DownloadTask(String url, String userAgent, String contentDisposition,
+                            String mimeType, long contentLength, String base64Data,
+                            String suggestedFilename) {
             this.url = url;
             this.userAgent = userAgent;
             this.contentDisposition = contentDisposition;
             this.mimeType = mimeType;
             this.contentLength = contentLength;
             this.base64Data = base64Data;
+            this.suggestedFilename = suggestedFilename;
         }
     }
 
@@ -156,7 +205,7 @@ public final class FileDownloader {
     public static void handleDownload(Activity activity, WebView webView, String url,
                                       String userAgent, String contentDisposition,
                                       String mimeType, long contentLength) {
-        DownloadTask task = new DownloadTask(url, userAgent, contentDisposition, mimeType, contentLength, null);
+        DownloadTask task = new DownloadTask(url, userAgent, contentDisposition, mimeType, contentLength, null, null);
         if (!hasStoragePermission(activity)) {
             requestStoragePermission(activity, task);
         } else {
@@ -164,8 +213,21 @@ public final class FileDownloader {
         }
     }
 
+    public static void handleDirectCoreDownload(Activity activity, String url,
+                                                String suggestedFilename, String mimeType) {
+        if (activity == null || url == null || url.trim().isEmpty()) {
+            return;
+        }
+        DownloadTask task = new DownloadTask(url.trim(), null, null, mimeType, -1, null, suggestedFilename);
+        if (!hasStoragePermission(activity)) {
+            requestStoragePermission(activity, task);
+        } else {
+            executeTask(activity, null, task);
+        }
+    }
+
     public static void handleBlobData(Activity activity, String base64Data, String filename, String mimeType) {
-        DownloadTask task = new DownloadTask(null, null, filename, mimeType, 0, base64Data);
+        DownloadTask task = new DownloadTask(null, null, filename, mimeType, 0, base64Data, filename);
         if (!hasStoragePermission(activity)) {
             requestStoragePermission(activity, task);
         } else {
@@ -204,7 +266,7 @@ public final class FileDownloader {
         Uri uri = Uri.parse(rawUrl);
         String host = uri.getHost();
         if (com.ce.ide.util.LoopbackHost.isLoopback(host)) {
-            downloadDirect(activity, rawUrl, task.contentDisposition, task.mimeType);
+            downloadDirect(activity, rawUrl, task.contentDisposition, task.mimeType, task.suggestedFilename);
             return;
         }
 
@@ -236,7 +298,7 @@ public final class FileDownloader {
             }
         } catch (Exception e) {
             Log.w(TAG, "DownloadManager fallback to direct download: " + e.getMessage());
-            downloadDirect(activity, rawUrl, task.contentDisposition, task.mimeType);
+            downloadDirect(activity, rawUrl, task.contentDisposition, task.mimeType, task.suggestedFilename);
         }
     }
 
@@ -326,18 +388,29 @@ public final class FileDownloader {
         }, "CeBlobSave").start();
     }
 
+    private static void copyStream(InputStream in, OutputStream out) throws IOException {
+        byte[] buffer = new byte[65536];
+        int read;
+        while ((read = in.read(buffer)) != -1) {
+            out.write(buffer, 0, read);
+        }
+        out.flush();
+    }
+
     private static void downloadDirect(final Activity activity, final String fileUrl,
-                                       final String contentDisposition, final String mimeType) {
+                                       final String contentDisposition, final String mimeType,
+                                       final String suggestedFilename) {
         final Context appCtx = activity.getApplicationContext();
         new Thread(new Runnable() {
             @Override
             public void run() {
                 HttpURLConnection conn = null;
+                Uri mediaStoreUri = null;
                 try {
                     URL u = new URL(fileUrl);
                     conn = (HttpURLConnection) u.openConnection();
                     conn.setConnectTimeout(15000);
-                    conn.setReadTimeout(30000);
+                    conn.setReadTimeout(60000);
                     conn.setRequestProperty("User-Agent", "Mozilla/5.0 Codex-Android");
                     if (com.ce.ide.util.LoopbackHost.isLoopback(u.getHost())
                             && CoreRuntimeState.sessionToken != null
@@ -359,42 +432,86 @@ public final class FileDownloader {
                         type = mimeType;
                     }
 
-                    String fileName = URLUtil.guessFileName(fileUrl, disp, type);
-                    File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-                    if (!downloadsDir.exists()) {
-                        downloadsDir.mkdirs();
-                    }
+                    final String fileName = resolveDownloadFilename(fileUrl, disp, type, suggestedFilename);
+                    String cleanMime = (type != null && !type.isEmpty())
+                            ? type.split(";")[0].trim()
+                            : "application/octet-stream";
 
-                    final File savedFile = safeTargetInDownloads(downloadsDir, fileName);
-
-                    try (InputStream in = conn.getInputStream();
-                         OutputStream out = new FileOutputStream(savedFile)) {
-                        byte[] buffer = new byte[8192];
-                        int read;
-                        while ((read = in.read(buffer)) != -1) {
-                            out.write(buffer, 0, read);
+                    String savedDisplayName = fileName;
+                    OutputStream directOut = null;
+                    File savedFile = null;
+                    Exception directOpenErr = null;
+                    try {
+                        File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                        if (!downloadsDir.exists()) {
+                            downloadsDir.mkdirs();
                         }
-                        out.flush();
+                        savedFile = safeTargetInDownloads(downloadsDir, fileName);
+                        directOut = new FileOutputStream(savedFile);
+                    } catch (IOException | SecurityException e) {
+                        directOpenErr = e;
                     }
 
-                    MediaScannerConnection.scanFile(appCtx, new String[]{savedFile.getAbsolutePath()}, null, null);
+                    if (directOut != null) {
+                        try (InputStream in = conn.getInputStream();
+                             OutputStream out = directOut) {
+                            copyStream(in, out);
+                        }
+                        savedDisplayName = savedFile.getName();
+                        MediaScannerConnection.scanFile(appCtx, new String[]{savedFile.getAbsolutePath()}, null, null);
+                        Log.i(TAG, "Direct download saved: " + savedFile.getAbsolutePath());
+                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        ContentResolver resolver = appCtx.getContentResolver();
+                        ContentValues values = new ContentValues();
+                        values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+                        values.put(MediaStore.Downloads.MIME_TYPE, cleanMime);
+                        values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                        values.put(MediaStore.Downloads.IS_PENDING, 1);
+                        mediaStoreUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                        if (mediaStoreUri == null) {
+                            throw directOpenErr != null ? directOpenErr : new IOException("MediaStore insert failed");
+                        }
+                        OutputStream msOut = resolver.openOutputStream(mediaStoreUri);
+                        if (msOut == null) {
+                            throw new IOException("MediaStore openOutputStream returned null");
+                        }
+                        try (InputStream in = conn.getInputStream();
+                             OutputStream out = msOut) {
+                            copyStream(in, out);
+                        }
+                        ContentValues doneValues = new ContentValues();
+                        doneValues.put(MediaStore.Downloads.IS_PENDING, 0);
+                        resolver.update(mediaStoreUri, doneValues, null, null);
+                        mediaStoreUri = null;
+                        Log.i(TAG, "Direct download saved via MediaStore: " + fileName);
+                    } else {
+                        throw directOpenErr != null ? directOpenErr : new IOException("Unable to open Downloads file");
+                    }
 
+                    final String finalDisplayName = savedDisplayName;
                     new Handler(Looper.getMainLooper()).post(new Runnable() {
                         @Override
                         public void run() {
                             Toast.makeText(appCtx,
-                                    tr("Guardado en Descargas: ", "Saved to Downloads: ") + savedFile.getName(),
+                                    tr("Guardado en Descargas: ", "Saved to Downloads: ", "تم الحفظ في التنزيلات: ")
+                                            + finalDisplayName,
                                     Toast.LENGTH_LONG).show();
                         }
                     });
-                    Log.i(TAG, "Direct download saved: " + savedFile.getAbsolutePath());
                 } catch (final Exception e) {
+                    if (mediaStoreUri != null) {
+                        try {
+                            appCtx.getContentResolver().delete(mediaStoreUri, null, null);
+                        } catch (Exception ignored) {
+                        }
+                    }
                     Log.e(TAG, "Direct download failed", e);
                     new Handler(Looper.getMainLooper()).post(new Runnable() {
                         @Override
                         public void run() {
                             Toast.makeText(appCtx,
-                                    tr("Error de descarga: ", "Download failed: ") + e.getMessage(),
+                                    tr("Error de descarga: ", "Download failed: ", "فشل التنزيل: ")
+                                            + e.getMessage(),
                                     Toast.LENGTH_SHORT).show();
                         }
                     });

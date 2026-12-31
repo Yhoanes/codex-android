@@ -1,6 +1,7 @@
 package com.ce.ide.bridge;
 
 import android.content.Context;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.webkit.JavascriptInterface;
@@ -14,6 +15,7 @@ import com.ce.ide.theme.ThemeManager;
 import com.ce.ide.ui.MainActivity;
 import com.ce.ide.ui.download.FileDownloader;
 import com.ce.ide.update.AppUpdateManager;
+import com.ce.ide.util.LoopbackHost;
 
 import org.json.JSONObject;
 
@@ -208,6 +210,31 @@ public final class AndroidBridge {
             FileDownloader.handleBlobData(
                     MainActivity.activeActivity, base64Data, filename, mimeType);
         }
+    }
+
+    @JavascriptInterface
+    public boolean downloadFileAuth(final String authToken, final String url,
+                                    final String filename, final String mimeType) {
+        if (!isAuthorized(authToken)) return false;
+        if (url == null || url.trim().isEmpty()) return false;
+        final String trimmedUrl = url.trim();
+        final Uri uri;
+        try {
+            uri = Uri.parse(trimmedUrl);
+        } catch (Exception e) {
+            return false;
+        }
+        if (!LoopbackHost.isCoreOriginUrl(trimmedUrl, engine.getPort())
+                || !"/api/fs/raw".equals(uri.getPath())) {
+            return false;
+        }
+        mainHandler.post(() -> {
+            MainActivity act = MainActivity.activeActivity;
+            if (act != null) {
+                FileDownloader.handleDirectCoreDownload(act, trimmedUrl, filename, mimeType);
+            }
+        });
+        return true;
     }
 
     @JavascriptInterface

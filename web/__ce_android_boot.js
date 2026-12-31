@@ -81,7 +81,11 @@
     otaBannerPrefix: { es: "Actualización v", en: "Update v", ar: "التحديث v" },
     otaBannerSuffix: { es: " lista", en: " ready", ar: " جاهز" },
     installBtn: { es: "Instalar", en: "Install", ar: "تثبيت" },
-    changesTitle: { es: "Diferencias", en: "Changes", ar: "التغييرات" }
+    changesTitle: { es: "Diferencias", en: "Changes", ar: "التغييرات" },
+    download: { es: "Descargar", en: "Download", ar: "تنزيل" },
+    copyPath: { es: "Copiar ruta", en: "Copy path", ar: "نسخ المسار" },
+    pathCopied: { es: "Ruta copiada", en: "Path copied", ar: "تم نسخ المسار" },
+    fileLabel: { es: "Archivo", en: "File", ar: "ملف" }
   };
 
   function t(key) {
@@ -264,6 +268,23 @@
         }
         return false;
       },
+      downloadFile: function (url, filename, mimeType) {
+        var b = getBridge();
+        if (b && typeof b.downloadFileAuth === "function" && BRIDGE_TOKEN) {
+          try {
+            return Boolean(b.downloadFileAuth(BRIDGE_TOKEN, url, filename || "", mimeType || ""));
+          } catch (_) {}
+        }
+        var a = document.createElement("a");
+        a.href = url;
+        if (filename) a.download = filename;
+        a.rel = "noopener";
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 0);
+        return true;
+      },
       notifyWorkspaceChanged: function (ws) {
         setWorkspaceState(ws);
       }
@@ -349,6 +370,9 @@
     close16: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 4L12 12M12 4L4 12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
     back16: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 3.5L5.5 8L10 12.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     up15: '<svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 12.5V3.5M8 3.5L4.5 7M8 3.5L11.5 7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    download14: '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="flex-shrink:0"><path d="M8 2.5V10.2M8 10.2L4.8 7M8 10.2L11.2 7M3 13H13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    file18: '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" style="flex-shrink:0"><path d="M5.5 2.5H11.8L15.5 6.2V16.3C15.5 16.96 14.96 17.5 14.3 17.5H5.5C4.84 17.5 4.3 16.96 4.3 16.3V3.7C4.3 3.04 4.84 2.5 5.5 2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M11.5 2.6V6.5H15.4" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg>',
+    archive18: '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" style="flex-shrink:0"><rect x="2.8" y="3.5" width="14.4" height="3.6" rx="1.2" stroke="currentColor" stroke-width="1.4"/><path d="M4.2 7.1V15.3C4.2 16.18 4.92 16.9 5.8 16.9H14.2C15.08 16.9 15.8 16.18 15.8 15.3V7.1" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8.3 10.5H11.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
     pluginIcon: function (kind) {
       if (kind === "github") {
         return '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>';
@@ -488,6 +512,11 @@
       ".ce-ws-row { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 10px; border-radius: 9px; cursor: pointer; }",
       ".ce-ws-row:hover { background: rgba(128, 128, 128, 0.12); }",
       ".ce-editor-area { width: 100%; min-height: 300px; box-sizing: border-box; padding: 10px; border-radius: 10px; border: 1px solid rgba(128, 128, 128, 0.24); background: rgba(0,0,0,0.2); color: inherit; font-family: var(--vscode-editor-font-family); font-size: 12px; line-height: 1.45; resize: vertical; outline: none; direction: ltr; text-align: left; }",
+      ".ce-file-card { display: flex; align-items: center; gap: 12px; min-width: 0; }",
+      ".ce-file-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; text-align: start; }",
+      ".ce-file-sub { font-size: 13px; font-weight: 500; color: inherit; opacity: 0.9; }",
+      ".ce-file-path { font-family: var(--vscode-editor-font-family); font-size: 11.5px; opacity: 0.56; word-break: break-all; direction: ltr; text-align: left; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }",
+      ".ce-dlg-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 16px; }",
       "#ce-toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 9900; background: #262626; color: #ececec; border: 1px solid rgba(255,255,255,0.12); border-radius: 999px; padding: 7px 14px; font-family: var(--vscode-font-family); font-size: 12.5px; box-shadow: 0 8px 24px rgba(0,0,0,0.45); opacity: 0; pointer-events: none; transition: opacity 0.16s ease; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }",
       "#ce-toast.visible { opacity: 1; }"
     ].join("\n");
@@ -1160,9 +1189,9 @@
     var hdr = document.createElement("div");
     hdr.className = "ce-dlg-hdr";
     dlgTitleEl = document.createElement("div");
-    dlgTitleEl.style.cssText = "font-weight:500;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+    dlgTitleEl.style.cssText = "flex:1;min-width:0;font-weight:500;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
     var rightWrap = document.createElement("div");
-    rightWrap.style.cssText = "display:inline-flex;align-items:center;gap:6px;";
+    rightWrap.style.cssText = "display:inline-flex;align-items:center;gap:6px;flex-shrink:0;";
     dlgHdrRightEl = document.createElement("div");
     dlgHdrRightEl.style.cssText = "display:inline-flex;align-items:center;gap:6px;";
     var cls = document.createElement("button");
@@ -1364,14 +1393,151 @@
     if (skipHistoryBack !== true) popOverlayHistory();
   }
 
-  function openFileEditorDialog(filePath, initialContent, title) {
-    if (/\.(png|jpe?g|gif|webp|bmp|ico)$/i.test(filePath)) {
-      openDialog(title || basename(filePath), function (container) {
+  var BINARY_EXT_RE = /\.(zip|tar|gz|tgz|bz2|xz|zst|7z|rar|apk|aab|jar|pdf|docx?|xlsx?|pptx?|mp3|wav|ogg|flac|m4a|mp4|webm|mkv|mov|avi|wasm|so|elf|bin|exe|dll|dmg|iso|db|sqlite3?|ttf|otf|woff2?|glb|p12|jks|keystore)$/i;
+  var ARCHIVE_EXT_RE = /\.(zip|tar|gz|tgz|bz2|xz|zst|7z|rar|apk|aab|jar)$/i;
+  var IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|bmp|ico|avif)$/i;
+
+  function formatFileSize(bytes) {
+    if (typeof bytes !== "number" || !isFinite(bytes) || bytes < 0) return "";
+    if (bytes < 1024) return bytes + " B";
+    var kb = bytes / 1024;
+    if (kb < 1024) return (kb < 10 ? kb.toFixed(1) : Math.round(kb)) + " KB";
+    var mb = kb / 1024;
+    if (mb < 1024) return mb.toFixed(1) + " MB";
+    return (mb / 1024).toFixed(2) + " GB";
+  }
+
+  function formatFileMetaLabel(filePath, ext, size) {
+    var rawExt = String(ext || "");
+    if (!rawExt) {
+      var base = basename(filePath);
+      var dot = base.lastIndexOf(".");
+      if (dot > 0 && dot < base.length - 1) rawExt = base.slice(dot);
+    }
+    var typeLabel = rawExt ? rawExt.replace(/^\./, "").toUpperCase() : t("fileLabel");
+    var sizeLabel = formatFileSize(size);
+    return sizeLabel ? (typeLabel + " \u00b7 " + sizeLabel) : typeLabel;
+  }
+
+  function copyTextToClipboard(text) {
+    function done() { showToast(t("pathCopied")); }
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (_) {}
+      document.body.removeChild(ta);
+      done();
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function triggerFileDownload(filePath) {
+    var url = window.location.origin + "/api/fs/raw?path=" + encodeURIComponent(filePath) + "&download=1";
+    var name = basename(filePath);
+    var rpc = getHostRpc();
+    if (rpc && typeof rpc.downloadFile === "function") {
+      rpc.downloadFile(url, name, "");
+      return;
+    }
+    var a = document.createElement("a");
+    a.href = url;
+    if (name) a.download = name;
+    a.rel = "noopener";
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 0);
+  }
+
+  function createDownloadButton(filePath, closeOnClick) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ce-btn primary";
+    btn.innerHTML = SVG.download14;
+    var lbl = document.createElement("span");
+    lbl.textContent = t("download");
+    btn.appendChild(lbl);
+    btn.onclick = function () {
+      triggerFileDownload(filePath);
+      if (closeOnClick) closeDialog();
+    };
+    return btn;
+  }
+
+  function openFileDownloadDialog(filePath, title, meta) {
+    var m = meta || {};
+    var closed = false;
+    openDialog(title || basename(filePath), function (container) {
+      var card = document.createElement("div");
+      card.className = "ce-file-card";
+
+      var ico = document.createElement("div");
+      ico.className = "ce-mkt-ico";
+      ico.innerHTML = ARCHIVE_EXT_RE.test(filePath) ? SVG.archive18 : SVG.file18;
+      card.appendChild(ico);
+
+      var info = document.createElement("div");
+      info.className = "ce-file-meta";
+
+      var sub = document.createElement("div");
+      sub.className = "ce-file-sub";
+      sub.textContent = formatFileMetaLabel(filePath, m.ext, m.size);
+      info.appendChild(sub);
+
+      var pathEl = document.createElement("div");
+      pathEl.className = "ce-file-path";
+      pathEl.dir = "ltr";
+      pathEl.textContent = filePath;
+      info.appendChild(pathEl);
+
+      card.appendChild(info);
+      container.appendChild(card);
+
+      var actions = document.createElement("div");
+      actions.className = "ce-dlg-actions";
+
+      var copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "ce-btn";
+      copyBtn.textContent = t("copyPath");
+      copyBtn.onclick = function () { copyTextToClipboard(filePath); };
+      actions.appendChild(copyBtn);
+
+      actions.appendChild(createDownloadButton(filePath, true));
+      container.appendChild(actions);
+
+      if (m.size == null) {
+        apiGet("/api/fs/stat?path=" + encodeURIComponent(filePath)).then(function (st) {
+          if (closed || !st || !st.ok) return;
+          sub.textContent = formatFileMetaLabel(filePath, st.ext || m.ext, st.size);
+        }).catch(function () {});
+      }
+    }, function () {
+      closed = true;
+    }, 360);
+  }
+
+  function openFileEditorDialog(filePath, initialContent, title, meta) {
+    var m = meta || {};
+    if (m.isImage || IMAGE_EXT_RE.test(filePath)) {
+      openDialog(title || basename(filePath), function (container, hdrRight) {
+        hdrRight.appendChild(createDownloadButton(filePath, false));
         var img = document.createElement("img");
         img.src = "/api/fs/raw?path=" + encodeURIComponent(filePath) + "&t=" + Date.now();
         img.style.cssText = "max-width:100%;max-height:64dvh;display:block;margin:0 auto;border-radius:8px;";
         container.appendChild(img);
       });
+      return;
+    }
+    if (m.isBinary || m.isTooLarge || BINARY_EXT_RE.test(filePath)) {
+      openFileDownloadDialog(filePath, title, m);
       return;
     }
     openDialog(title || basename(filePath), function (container, hdrRight) {
@@ -1386,6 +1552,15 @@
       ta.spellcheck = false;
       ta.value = initialContent != null ? initialContent : "";
       container.appendChild(ta);
+
+      var dlIconBtn = document.createElement("button");
+      dlIconBtn.type = "button";
+      dlIconBtn.className = "ce-dlg-close";
+      dlIconBtn.setAttribute("aria-label", t("download"));
+      dlIconBtn.title = t("download");
+      dlIconBtn.innerHTML = SVG.download14;
+      dlIconBtn.onclick = function () { triggerFileDownload(filePath); };
+      hdrRight.appendChild(dlIconBtn);
 
       var saveBtn = document.createElement("button");
       saveBtn.type = "button";
@@ -1409,6 +1584,15 @@
         ta.placeholder = "…";
         apiGet("/api/fs/read?path=" + encodeURIComponent(filePath)).then(function (r) {
           ta.placeholder = "";
+          if (r && r.ok === false && (r.binary || r.tooLarge)) {
+            openFileDownloadDialog(filePath, title, {
+              size: r.size,
+              ext: r.ext,
+              isBinary: Boolean(r.binary),
+              isTooLarge: Boolean(r.tooLarge)
+            });
+            return;
+          }
           ta.value = (r && r.content) || "";
         }).catch(function () {
           ta.placeholder = "";
@@ -1747,7 +1931,7 @@
       } else if (pkt.kind === "reload") {
         window.location.reload();
       } else if (pkt.kind === "file" && pkt.filePath) {
-        openFileEditorDialog(pkt.filePath, pkt.content, pkt.title);
+        openFileEditorDialog(pkt.filePath, pkt.content, pkt.title, pkt);
       } else if (pkt.kind === "diff") {
         openDialog(pkt.title || t("changesTitle"), function (container) {
           var pre = document.createElement("pre");
